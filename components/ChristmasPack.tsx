@@ -28,7 +28,11 @@ async function buildPackZip(designs: Design[], onProgress: (done: number) => voi
   const files: Array<{ name: string; text?: string; bytes?: Uint8Array }> = [];
   for (const size of STOCKING_SIZES) files.push({ name: `patterns/christmas-stocking-${size.id}.svg`, text: stockingSvg(size.id) });
   for (const preset of HOUSE_PRESETS) files.push({ name: `patterns/gingerbread-house-${preset.id}.svg`, text: houseSvg(preset.size, "gingerbread", true) });
-  for (const preset of MAN_PRESETS) files.push({ name: `patterns/gingerbread-man-${preset.note.replace(/\s+/g, "")}.svg`, text: manSvg(preset.heightMm, true) });
+  for (const preset of MAN_PRESETS) {
+    const tag = preset.note.replace(/\s+/g, "");
+    files.push({ name: `patterns/gingerbread-man-${tag}.svg`, text: manSvg(preset.heightMm, true, "boy") });
+    files.push({ name: `patterns/gingerbread-girl-${tag}.svg`, text: manSvg(preset.heightMm, true, "girl") });
+  }
   const { exportStockingSheetPdf } = await import("@/lib/stocking-pdf");
   for (const size of STOCKING_SIZES) {
     for (const paper of ["letter", "a4"] as const) {

@@ -1,10 +1,10 @@
 /**
- * PDF for the gingerbread man template: one grid sheet of copies, or the figure split across sheets.
+ * PDF for the gingerbread man & girl template: one grid sheet of copies, or the figure split across sheets.
  * Everything is vector; tiled sheets draw the whole figure clipped to their own area.
  */
 import type { PaperSize } from "@/lib/geometry";
 import { drawRegistrationMarks, type JsPdfInstance } from "@/lib/pdf-export";
-import { BUTTONS, EYES, KEY_MM, MARGIN_MM, OUTLINE, SMILE, manLayout, scaled, type Point } from "@/lib/gingerbreadman";
+import { KEY_MM, MARGIN_MM, figureFor, manLayout, scaled, type ManFigure, type ManVariant, type Point } from "@/lib/gingerbreadman";
 
 type ManPdf = JsPdfInstance & {
   setFont: (family: string, style?: string) => void;
@@ -26,21 +26,27 @@ function polyline(pdf: ManPdf, pts: Point[], closed: boolean): void {
   pdf.lines(deltas, pts[0][0], pts[0][1], [1, 1], "S", closed);
 }
 
-/** The outline, and optionally the face and buttons, for a figure of this height at (dx, dy). */
-function drawMan(pdf: ManPdf, h: number, dx: number, dy: number, details: boolean): void {
+/** The outline, and optionally the face, buttons, bow and dress trim, for a figure of this height at (dx, dy). */
+function drawMan(pdf: ManPdf, fig: ManFigure, h: number, dx: number, dy: number, details: boolean): void {
   pdf.setDrawColor(...INK);
   pdf.setLineDashPattern([], 0);
   pdf.setLineWidth(h > 200 ? 0.7 : 0.45);
-  polyline(pdf, scaled(OUTLINE, h, dx, dy), true);
+  polyline(pdf, scaled(fig.outline, h, dx, dy), true);
   if (!details) return;
   pdf.setLineWidth(h > 200 ? 0.5 : 0.3);
-  const r = 0.018 * h;
-  for (const [x, y] of [...EYES, ...BUTTONS].map(([x, y]) => [dx + x * h, dy + y * h])) pdf.circle(x, y, BUTTONS.length && y > dy + 0.4 * h ? r * 1.25 : r, "S");
-  const [sx, sy] = [dx + SMILE[0] * h, dy + SMILE[1] * h];
+  for (const [x, y] of fig.eyes) pdf.circle(dx + x * h, dy + y * h, fig.eyeRadius * h, "S");
+  for (const [x, y] of fig.buttons) pdf.circle(dx + x * h, dy + y * h, fig.buttonRadius * h, "S");
+  if (fig.bowKnot && fig.bowKnotRadius) pdf.circle(dx + fig.bowKnot[0] * h, dy + fig.bowKnot[1] * h, fig.bowKnotRadius * h, "S");
+  for (const [p0, p1] of [...(fig.eyelashes ?? []), ...(fig.bowCreases ?? [])]) {
+    pdf.line(dx + p0[0] * h, dy + p0[1] * h, dx + p1[0] * h, dy + p1[1] * h);
+  }
+  if (fig.hemTrim) polyline(pdf, scaled(fig.hemTrim, h, dx, dy), false);
+  const [sx, sy] = [dx + fig.smile[0] * h, dy + fig.smile[1] * h];
+  const s = h * fig.smileScale;
   const smile: Point[] = [];
   for (let i = 0; i <= 16; i++) {
     const a = (Math.PI * (25 + (130 * i) / 16)) / 180;
-    smile.push([sx + 0.065 * h * Math.cos(a), sy - 0.005 * h + 0.04 * h * Math.sin(a)]);
+    smile.push([sx + 0.065 * s * Math.cos(a), sy - 0.005 * s + 0.04 * s * Math.sin(a)]);
   }
   polyline(pdf, smile, false);
 }
@@ -61,8 +67,24 @@ function check(pdf: ManPdf, x: number, y: number): void {
   pdf.text("Measure before cutting · tilestencil.com/gingerbread-man-template", x + 32, y + 6);
 }
 
-export async function exportManPdf({ heightMm, details, paperSize, label }: { heightMm: number; details: boolean; paperSize: PaperSize; label: string }): Promise<number> {
-  const layout = manLayout(heightMm, paperSize);
+export async function exportManPdf({
+  heightMm,
+  details,
+  paperSize,
+  label,
+  variant = "boy",
+  save = true,
+}: {
+  heightMm: number;
+  details: boolean;
+  paperSize: PaperSize;
+  label: string;
+  variant?: ManVariant;
+  save?: boolean;
+}): Promise<number> {
+  const layout = manLayout(heightMm, paperSize, variant);
+  const fig = figureFor(variant);
+  const filePrefix = variant === "girl" ? "gingerbread-girl-template" : "gingerbread-man-template";
   const { jsPDF } = await import("jspdf");
   const { paper } = layout;
   const pdf = new jsPDF({ orientation: layout.orientation, unit: "mm", format: [paper.widthMm, paper.heightMm], compress: true }) as unknown as ManPdf;
@@ -76,10 +98,10 @@ export async function exportManPdf({ heightMm, details, paperSize, label }: { he
   };
 
   if (layout.kind === "grid") {
-    note(`Gingerbread man template, ${label} · ${layout.copies.length} on this sheet`);
-    for (const [x, y] of layout.copies) drawMan(pdf, heightMm, x, y, details);
+    note(`${fig.title}, ${label} · ${layout.copies.length} on this sheet`);
+    for (const [x, y] of layout.copies) drawMan(pdf, fig, heightMm, x, y, details);
     check(pdf, MARGIN_MM + 4, paper.heightMm - MARGIN_MM - KEY_MM + 6);
-    pdf.save(`gingerbread-man-template-${Math.round(heightMm)}mm-${paperSize}.pdf`);
+    if (save) pdf.save(`${filePrefix}-${Math.round(heightMm)}mm-${paperSize}.pdf`);
     return 1;
   }
 
@@ -92,19 +114,19 @@ export async function exportManPdf({ heightMm, details, paperSize, label }: { he
     const above = tile.row > 0 ? numbers.get(tile.index - plan.columns) : undefined;
     if (left) where.push(`right of sheet ${left}`);
     if (above) where.push(`below sheet ${above}`);
-    note(`Gingerbread man template, ${label} · Sheet ${i + 1} of ${layout.tiles.length}${where.length ? ` · goes ${where.join(", ")}` : ""}`);
+    note(`${fig.title}, ${label} · Sheet ${i + 1} of ${layout.tiles.length}${where.length ? ` · goes ${where.join(", ")}` : ""}`);
     pdf.saveGraphicsState();
     pdf.rect(tile.pageXmm, tile.pageYmm, tile.widthMm, tile.heightMm, null);
     pdf.clip();
     pdf.discardPath();
     const dx = tile.pageXmm - tile.xMm;
     const dy = tile.pageYmm - tile.yMm;
-    drawMan(pdf, heightMm, dx, dy, details);
+    drawMan(pdf, fig, heightMm, dx, dy, details);
     // The check square sits on the body, below the buttons.
     check(pdf, dx + layout.widthMm / 2 - 41, dy + heightMm * 0.7);
     pdf.restoreGraphicsState();
     drawRegistrationMarks(pdf, tile, plan);
   });
-  pdf.save(`gingerbread-man-template-${Math.round(heightMm)}mm-${paperSize}.pdf`);
+  if (save) pdf.save(`${filePrefix}-${Math.round(heightMm)}mm-${paperSize}.pdf`);
   return layout.tiles.length;
 }

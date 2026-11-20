@@ -3703,8 +3703,16 @@ select {
 }
 
 .gm-sizes {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   min-height: 56px;
+}
+
+.gm-sizes label:nth-child(4) {
+  border-left: 0;
+}
+
+.gm-sizes label:nth-child(n + 4) {
+  border-top: 1px solid #cfc5b6;
 }
 
 .gm-sizes label > span {
@@ -3724,20 +3732,6 @@ select {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-}
-
-@media (max-width: 560px) {
-  .gm-sizes {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .gm-sizes label:nth-child(4) {
-    border-left: 0;
-  }
-
-  .gm-sizes label:nth-child(n + 4) {
-    border-top: 1px solid #cfc5b6;
-  }
 }
 
 /* One line per gallery design (lib/gallery-notes.ts) */

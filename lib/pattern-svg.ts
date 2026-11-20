@@ -4,7 +4,7 @@
  * black strokes; optional details (door, windows, face, buttons) are a second group in red so
  * cutting software can switch them to "draw", "score" or off.
  */
-import { BUTTONS, EYES, OUTLINE, scaled } from "@/lib/gingerbreadman";
+import { figureFor, scaled, type ManVariant } from "@/lib/gingerbreadman";
 import { housePieces, type HouseSize, type Material } from "@/lib/gingerbread";
 import { stockingPattern, type StockingSize } from "@/lib/stocking";
 
@@ -12,6 +12,7 @@ type Point = [number, number];
 
 const n = (v: number) => (Math.round(v * 100) / 100).toString();
 const path = (poly: Point[], dx = 0, dy = 0) => `M${poly.map(([x, y]) => `${n(x + dx)} ${n(y + dy)}`).join("L")}Z`;
+const openPath = (poly: Point[], dx = 0, dy = 0) => `M${poly.map(([x, y]) => `${n(x + dx)} ${n(y + dy)}`).join("L")}`;
 
 function doc(widthMm: number, heightMm: number, title: string, cut: string[], details: string[] = []): string {
   return [
@@ -59,17 +60,39 @@ export function houseSvg(size: HouseSize, material: Material, openings: boolean)
   return doc(x - gap + PAD, Math.max(...pieces.map((p) => p.heightMm)) + 2 * PAD, "Gingerbread house template", cut, details);
 }
 
-/** The gingerbread man outline at this height; eyes and buttons as details. */
-export function manSvg(heightMm: number, details: boolean): string {
-  const outline = scaled(OUTLINE, heightMm, PAD, PAD);
+/** The gingerbread man or girl outline at this height; face, buttons, bow and dress trim as details. */
+export function manSvg(heightMm: number, details: boolean, variant: ManVariant = "boy"): string {
+  const fig = figureFor(variant);
+  const outline = scaled(fig.outline, heightMm, PAD, PAD);
   const width = Math.max(...outline.map((p) => p[0])) + PAD;
-  const r = 0.018 * heightMm;
-  const dots = details
-    ? [...EYES.map((p) => [p, r] as const), ...BUTTONS.map((p) => [p, r * 1.25] as const)].map(
-        ([[x, y], radius]) => `<circle cx="${n(PAD + x * heightMm)}" cy="${n(PAD + y * heightMm)}" r="${n(radius)}"/>`,
-      )
-    : [];
-  return doc(width, heightMm + 2 * PAD, "Gingerbread man template", [path(outline)], dots);
+  const detailElements: string[] = [];
+  if (details) {
+    for (const [x, y] of fig.eyes) {
+      detailElements.push(`<circle cx="${n(PAD + x * heightMm)}" cy="${n(PAD + y * heightMm)}" r="${n(fig.eyeRadius * heightMm)}"/>`);
+    }
+    for (const [x, y] of fig.buttons) {
+      detailElements.push(`<circle cx="${n(PAD + x * heightMm)}" cy="${n(PAD + y * heightMm)}" r="${n(fig.buttonRadius * heightMm)}"/>`);
+    }
+    if (fig.bowKnot && fig.bowKnotRadius) {
+      detailElements.push(`<circle cx="${n(PAD + fig.bowKnot[0] * heightMm)}" cy="${n(PAD + fig.bowKnot[1] * heightMm)}" r="${n(fig.bowKnotRadius * heightMm)}"/>`);
+    }
+    for (const seg of [...(fig.eyelashes ?? []), ...(fig.bowCreases ?? [])]) {
+      detailElements.push(`<path d="${openPath(scaled(seg, heightMm, PAD, PAD))}"/>`);
+    }
+    if (fig.hemTrim) {
+      detailElements.push(`<path d="${openPath(scaled(fig.hemTrim, heightMm, PAD, PAD))}"/>`);
+    }
+    const sx = PAD + fig.smile[0] * heightMm;
+    const sy = PAD + fig.smile[1] * heightMm;
+    const s = heightMm * fig.smileScale;
+    const smilePts: Point[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const a = (Math.PI * (25 + (130 * i) / 16)) / 180;
+      smilePts.push([sx + 0.065 * s * Math.cos(a), sy - 0.005 * s + 0.04 * s * Math.sin(a)]);
+    }
+    detailElements.push(`<path d="${openPath(smilePts)}"/>`);
+  }
+  return doc(width, heightMm + 2 * PAD, fig.title, [path(outline)], detailElements);
 }
 
 const MAT_MM = 11.5 * 25.4;
@@ -92,4 +115,4 @@ const box = (poly: Point[]): [number, number] => {
 
 export const stockingFit = (size: StockingSize) => fitNote(stockingPattern(size).pieces.map((p) => box(p.cut)));
 export const houseFit = (size: HouseSize, material: Material) => fitNote(housePieces(size, material, "in", false).map((p) => [p.widthMm, p.heightMm]));
-export const manFit = (heightMm: number) => fitNote([[heightMm * 0.8381, heightMm]]);
+export const manFit = (heightMm: number, variant: ManVariant = "boy") => fitNote([[heightMm * figureFor(variant).aspect, heightMm]]);

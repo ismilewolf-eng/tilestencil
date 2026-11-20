@@ -22,6 +22,13 @@ const STATUS_CLASS: Record<NonNullable<Status>["kind"], string> = {
 
 const STUB_OPTIONS = ["Name", "Phone", "Email", "Address"];
 
+export const TICKET_COUNT_PRESETS = [
+  { count: 100, label: "100 (Free)" },
+  { count: 250, label: "250" },
+  { count: 500, label: "500" },
+  { count: 1000, label: "1,000" },
+] as const;
+
 function SheetPreview({ spec, paper }: { spec: TicketSpec; paper: "letter" | "a4" }) {
   const L = ticketLayout(paper);
   const shown = Math.min(spec.count, TICKETS_PER_SHEET);
@@ -187,7 +194,7 @@ export function RaffleTicketApp({ children }: { children?: ReactNode }) {
 
             <div className="list-advanced-grid">
               <label className="gb-input">
-                <span>How many tickets</span>
+                <span>How many tickets (1–{TICKET_FREE} free)</span>
                 <span className="gb-input-box">
                   <input type="number" inputMode="numeric" min={1} step={1} value={countText} aria-invalid={problem ? true : undefined} onChange={(event) => setCountText(event.target.value)} />
                 </span>
@@ -210,6 +217,25 @@ export function RaffleTicketApp({ children }: { children?: ReactNode }) {
                   <input type="text" maxLength={4} placeholder="e.g. A" value={prefix} onChange={(event) => setPrefix(event.target.value)} />
                 </span>
               </label>
+            </div>
+            <div className="preset-bar" role="group" aria-label="Quick ticket count presets">
+              <span className="preset-bar-label">Quick counts (1–{TICKET_FREE} free):</span>
+              <div className="preset-buttons">
+                {TICKET_COUNT_PRESETS.map((preset) => {
+                  const active = !problem && count === preset.count;
+                  return (
+                    <button
+                      key={preset.count}
+                      type="button"
+                      className={active ? "preset-pill is-selected" : "preset-pill"}
+                      aria-pressed={active}
+                      onClick={() => setCountText(String(preset.count))}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {problem ? (
               <p className="status-message is-error" role="alert">

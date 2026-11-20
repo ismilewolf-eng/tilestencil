@@ -39,16 +39,17 @@ const faqItems = [
   {
     question: "How do I number raffle tickets without typing each one?",
     answer:
-      "Enter the first number and how many tickets you need. The template prints a different number on every ticket and repeats it on that ticket's stub, so you never set up a mail merge or type numbers by hand. Numbers are padded with zeros (001, 002) so they sort and read cleanly.",
+      "Enter the first number and how many tickets you need, then download a print-ready raffle tickets with numbers PDF. The template prints a different number on every ticket and repeats it on that ticket's stub, so you can number 500 tickets without Word mail merge or typing numbers by hand. Numbers are padded with zeros (001, 002) so they sort and read cleanly.",
   },
   {
     question: "How many raffle tickets fit on a page?",
-    answer: "Eight: two across and four down, on US Letter or A4. Each ticket is about 4 inches wide and 2.6 inches tall, with a stub for the buyer's name and phone number on the left. 200 tickets take 25 sheets.",
+    answer:
+      "Eight: two across and four down, on US Letter or A4. Each ticket is about 4 inches wide and 2.6 inches tall, with a tear-off name and phone number stub on the left (and optional email or address lines). 200 tickets take 25 sheets.",
   },
   {
     question: "What should be printed on a raffle ticket?",
     answer:
-      "The name of the organization or event, the prize, the date and place of the drawing, the price, and a ticket number that also appears on the stub. The stub needs room for the buyer's name and a phone number or email so you can reach the winner. Some places require more, such as a licence number; add it to the details line.",
+      "The name of the organization or event, the prize, the date and place of the drawing, the price, and a ticket number that also appears on the stub. The name and phone number stub needs room for the buyer's name and a phone number or email so you can reach the winner. Some places require more, such as a licence number; add it to the details line.",
   },
   {
     question: "Do raffle tickets have to be numbered?",
@@ -62,7 +63,7 @@ const faqItems = [
   {
     question: "Is it free?",
     answer:
-      "Up to 100 tickets at a time are free, with no sign-up and no watermark. For a bigger run, the full PDF is a one-time $2.99, which covers the tool for 7 days so you can change the details and print again.",
+      "Yes, 1-100 free: up to 100 tickets at a time are free as a raffle tickets with numbers PDF, with no sign-up and no watermark. Use the 100 (Free) preset or type any count from 1 to 100. For a bigger run (such as 250, 500, or 1,000 tickets), the full PDF is a one-time $2.99, which covers the tool for 7 days so you can change the details and print again.",
   },
 ];
 
@@ -83,6 +84,57 @@ export default function RaffleTicketTemplatePage() {
               one PDF of 63 sheets.
             </p>
           </QuickAnswer>
+
+          <section aria-labelledby="compare-heading">
+            <h2 id="compare-heading">TileStencil vs. Word and Canva raffle ticket templates</h2>
+            <div className="pg-table-wrap">
+              <table className="pg-table pg-table-stack">
+                <caption>Auto-numbered PDF vs. Word mail merge and blank Canva templates</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">What matters</th>
+                    <th scope="col">TileStencil Auto-Numbered PDF</th>
+                    <th scope="col">Word / Mail Merge</th>
+                    <th scope="col">Canva Blank Templates</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Sequential numbering</th>
+                    <td data-label="TileStencil Auto-Numbered PDF">
+                      Automatic 001–500 (or any range) with no duplicates or skipped numbers
+                    </td>
+                    <td data-label="Word / Mail Merge">Needs a spreadsheet list and mail merge fields</td>
+                    <td data-label="Canva Blank Templates">Blank numbers; you type or copy-paste each ticket</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Stub fields</th>
+                    <td data-label="TileStencil Auto-Numbered PDF">
+                      Built-in tear-off name and phone number stub (plus optional email or address)
+                    </td>
+                    <td data-label="Word / Mail Merge">Manual table layout and field alignment</td>
+                    <td data-label="Canva Blank Templates">Static lines; stub numbers still edited by hand</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Setup &amp; export</th>
+                    <td data-label="TileStencil Auto-Numbered PDF">
+                      Printable raffle tickets with numbers PDF in seconds, without Word mail merge or manual copy-pasting
+                    </td>
+                    <td data-label="Word / Mail Merge">Multi-step merge setup; table cells shift easily</td>
+                    <td data-label="Canva Blank Templates">Slow page duplication for 250–1,000 tickets</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Price</th>
+                    <td data-label="TileStencil Auto-Numbered PDF">
+                      1-100 free (no sign-up); larger runs $2.99 once for 7 days
+                    </td>
+                    <td data-label="Word / Mail Merge">Requires Microsoft Word / Office</td>
+                    <td data-label="Canva Blank Templates">Free for basic layouts; Pro elements require a plan</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <section>
             <h2>How to make the tickets</h2>

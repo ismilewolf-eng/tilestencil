@@ -514,6 +514,12 @@ a {
   transform: scale(0.97);
 }
 
+.preset-pill.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
 .field-error {
   margin: 10px 0 0;
   color: var(--error);

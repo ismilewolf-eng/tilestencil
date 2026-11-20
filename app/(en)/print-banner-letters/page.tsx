@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideShell } from "@/components/GuideShell";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
-import { languageAlternates } from "@/lib/locale";
+import { languageAlternates, localizedPath } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "Print Large Banner Letters & Signs Across Multiple Pages",
@@ -84,6 +84,10 @@ export default function EnglishPrintBannerLettersPage() {
             <li><strong>Pop-up Shops:</strong> Grand opening signs, discount headers, event booth signs.</li>
             <li><strong>Stages & Backdrops:</strong> Community hall and conference slogan boards.</li>
           </ul>
+          <p>
+            Running a school fundraiser, party, or community prize draw? Pair your banner with our{" "}
+            <Link href={localizedPath("en", "raffleTickets")}>numbered raffle ticket template</Link> to print sequential tickets with tear-off stubs on US Letter or A4.
+          </p>
         </section>
 
         <section>

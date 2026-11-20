@@ -247,4 +247,7 @@ export const PT: Record<string, string> = {
   "Drawing Grid Maker": "Gerador de grade para desenho",
   "Add numbered squares to a reference photo and get the matching grid for your canvas or wall.": "Coloque quadrados numerados na foto de referência e veja a grade certa para a sua tela ou parede.",
   "Make a drawing grid →": "Fazer uma grade de desenho →",
+  "Numbered raffle ticket template": "Modelo de rifa numerada",
+  "Printable raffle tickets with stubs and sequential numbers (001–500+), 8 per sheet as PDF.": "Rifas para imprimir com canhoto e numeração sequencial (001–500+), 8 por folha em PDF.",
+  "Numbered raffle tickets (PDF) →": "Rifas numeradas (PDF) →",
 };

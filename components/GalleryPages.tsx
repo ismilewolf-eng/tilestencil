@@ -213,6 +213,10 @@ function categoryCopy(category: GalleryCategory, locale: Locale): CategoryCopy {
               Sewing a fabric stocking? Use the free <Link href={localizedPath("en", "stockingPattern")}>Christmas stocking pattern</Link>, with cuff and
               seam allowance, in three sizes.
             </>,
+            <>
+              Hosting a holiday bazaar or party draw? Make <Link href={localizedPath("en", "raffleTickets")}>numbered raffle tickets (PDF)</Link> with
+              tear-off stubs, 8 per sheet.
+            </>,
           ]
         : []),
       makeYourOwn,

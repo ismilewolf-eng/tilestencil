@@ -247,4 +247,7 @@ export const ES: Record<string, string> = {
   "Drawing Grid Maker": "Creador de cuadrícula para dibujar",
   "Add numbered squares to a reference photo and get the matching grid for your canvas or wall.": "Pon cuadros numerados sobre tu foto de referencia y obtén la cuadrícula que va en tu lienzo o pared.",
   "Make a drawing grid →": "Hacer una cuadrícula →",
+  "Numbered raffle ticket template": "Plantilla de boletos de rifa numerados",
+  "Printable raffle tickets with stubs and sequential numbers (001–500+), 8 per sheet as PDF.": "Boletos de rifa para imprimir con talón y números consecutivos (001–500+), 8 por hoja en PDF.",
+  "Numbered raffle tickets (PDF) →": "Boletos de rifa numerados (PDF) →",
 };

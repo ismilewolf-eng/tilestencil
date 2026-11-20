@@ -16,6 +16,7 @@ import {
   type TilePlan,
 } from "@/lib/geometry";
 import { hasPage, localDecimal, LOCALE_TAG, localizedPath, tr, type Locale, type SiteRoute } from "@/lib/locale";
+import { CITED_ROUTES } from "@/lib/site";
 import { LetterStencilSource } from "@/components/LetterStencilSource";
 import { loadSvgPaymentConfig, SvgPaywall, type SvgPaymentConfig } from "@/components/SvgPaywall";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -203,6 +204,7 @@ const HUB_CARDS: HubCard[] = [
   { route: "letterStencils", icon: "🔠", title: ["字母模板生成器", "Letter Stencil Generator"], body: ["输入文字，生成任意大小的镂空字母和数字，分页打印。", "Type any word and print stencil letters or numbers at any size across pages."], cta: ["生成字母模板 →", "Make letter stencils →"] },
   { route: "tattooStencil", icon: "🖋️", title: ["纹身转印模板", "Tattoo Stencil Maker"], body: ["把图案转成清晰线稿，按身体部位的真实尺寸打印。", "Turn a design into a clean stencil and print it at the exact size for the placement."], cta: ["制作纹身模板 →", "Make a tattoo stencil →"] },
   { route: "gridDrawing", icon: "▦", title: ["网格画法工具", "Drawing Grid Maker"], body: ["给参考照片加上编号方格，算好画布上每格画多大。", "Add numbered squares to a reference photo and get the matching grid for your canvas or wall."], cta: ["打开网格工具 →", "Make a drawing grid →"] },
+  { route: "raffleTickets", icon: "🎟️", title: ["编号抽奖券模板", "Numbered raffle ticket template"], body: ["自动连续编号，带可填写的姓名和电话存根，每页 8 张导出 PDF。", "Printable raffle tickets with stubs and sequential numbers (001–500+), 8 per sheet as PDF."], cta: ["编号抽奖券 (PDF) →", "Numbered raffle tickets (PDF) →"] },
   { route: "posterGuide", icon: "🖼️", title: ["大图分页打印海报", "Multi-Page Poster Printing"], body: ["将高分辨率照片无损拆切为多张 A4/A3 拼接海报，支持自定义重叠与边距。", "Split high-resolution photos across standard A4/A3 sheets for giant wall posters."], cta: ["查看海报教程 →", "Read poster guide →"] },
   { route: "stencilGuide", icon: "🎨", title: ["墙绘与描摹模板放大", "Wall Stencils & Murals"], body: ["一键转为高对比度黑白线条，方便投影、复写纸描摹与艺术喷涂。", "Generate crisp high-contrast monochrome contours for mural transfers and tracing."], cta: ["查看墙绘教程 →", "Read mural guide →"] },
   { route: "patternGuide", icon: "📐", title: ["手工皮具与缝纫纸样 1:1 打印", "1:1 Craft & Sewing Patterns"], body: ["严格保留物理毫米精度，杜绝缩放形变，皮具木工开料不出错。", "Preserve exact physical mm scale for leathercraft, sewing blocks, and Cosplay."], cta: ["查看纸样教程 →", "Read pattern guide →"] },
@@ -1136,7 +1138,12 @@ export function TileStencilApp({
             </p>
           </div>
           <div className="guides-hub-grid">
-            {HUB_CARDS.filter((card) => card.route !== route && hasPage(locale, card.route)).map((card) => (
+            {HUB_CARDS.filter(
+              (card) =>
+                card.route !== route &&
+                hasPage(locale, card.route) &&
+                (card.route !== "raffleTickets" || route === "home" || !CITED_ROUTES.has(route)),
+            ).map((card) => (
               <Link className="guide-card" href={localizedPath(locale, card.route)} key={card.route}>
                 <span className="guide-card-icon" aria-hidden="true">{card.icon}</span>
                 <h3>{t(...card.title)}</h3>

@@ -207,6 +207,10 @@ export default function ChristmasStockingPatternPage() {
               Have another sewing pattern as a PDF that needs to print at full size? See{" "}
               <Link href={localizedPath("en", "patternGuide")}>how to print a pattern at actual size</Link>.
             </p>
+            <p>
+              Organising a holiday craft fair, school bazaar, or family gift draw? Print{" "}
+              <Link href={localizedPath("en", "raffleTickets")}>printable raffle tickets with stubs</Link> numbered automatically in order, eight per sheet.
+            </p>
           </section>
 
           <h2>Frequently asked questions</h2>

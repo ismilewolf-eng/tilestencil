@@ -43,9 +43,9 @@ const faqItems = [
       "Avery 5160 labels are 1 inch tall and 2-5/8 inches wide, 30 to a US Letter sheet in 3 columns of 10. The sheet has a 1/2 inch margin at the top and bottom and 3/16 inch at the sides, with 1/8 inch between columns. Avery 8160, 5260 and 8460 use the same layout, so one template fits all of them.",
   },
   {
-    question: "How do I print address labels from Excel or Google Sheets?",
+    question: "How do I print address labels from Excel or Google Sheets without mail merge?",
     answer:
-      "Select the rows with your addresses, copy them, and paste them into the Addresses box on this page. Each row becomes one label, and a city, state and ZIP in separate columns are put back on one line. You can also save the sheet as a CSV file and open it here. There is no mail merge to set up.",
+      "Select the rows with your addresses in Excel or Google Sheets, copy them, and paste them into the Addresses box on this page. Each row becomes one label, and a city, state and ZIP in separate columns are put back on one line. You can also save the sheet as a CSV file and open it here. There is no mail merge or add-on to set up.",
   },
   {
     question: "Why do my labels print out of line?",
@@ -58,9 +58,9 @@ const faqItems = [
       "Yes. Open the option for a partly used sheet and enter how many labels are already gone, counting left to right from the top. Printing starts at the next label.",
   },
   {
-    question: "Is it free?",
+    question: "Is there a free Avery 5160 template where I can just paste addresses?",
     answer:
-      "Up to 30 labels at a time are free, with no sign-up and no watermark, and you can run it as often as you like. For a longer list, the full PDF is a one-time $2.99, which covers the tool for 7 days so you can fix a typo and print again.",
+      "Yes. Paste your addresses or spreadsheet rows straight into the box, choose Avery 5160 (30 per US Letter sheet), and download up to 30 labels at a time for free with no sign-up and no watermark. You can run it as often as you like. For a longer list, the full PDF is a one-time $2.99, which covers the tool for 7 days so you can fix a typo and print again.",
   },
   {
     question: "Are my addresses uploaded anywhere?",
@@ -75,14 +75,15 @@ export default function AddressLabelTemplatePage() {
       <FaqJsonLd items={faqItems} />
       <LabelMakerApp>
         <article className="app-guide">
-          <QuickAnswer heading="Address label template">
+          <QuickAnswer heading="Free Avery 5160 & address label template">
             <p>
-              Paste a list of addresses and this page lays them out on a standard label sheet as a PDF. It fits Avery 5160 and 8160 (30 per sheet),
-              5161 (20), 5163 (10), 5167 return-address labels (80) and A4 L7160 and L7163 sheets.
+              Paste a list of addresses or copy rows straight from Excel or Google Sheets (no mail merge, no add-on) and download a PDF aligned to
+              your label sheet. It fits Avery 5160 and 8160 (1 × 2-5/8 in, 30 per US Letter sheet), 5161 (20), 5163 (10), 5167 return-address labels
+              (80) and A4 L7160 and L7163 sheets.
             </p>
             <p>
-              Up to 30 labels at a time are free. A longer list is $2.99 once. For example, 75 Christmas card addresses copied from a spreadsheet
-              become three sheets of 5160 labels in about a minute.
+              Up to 30 labels at a time are free, with no sign-up and nothing uploaded. A longer list is $2.99 once. For example, 75 Christmas card
+              addresses copied from Excel become three sheets of Avery 5160 labels in about a minute.
             </p>
           </QuickAnswer>
 

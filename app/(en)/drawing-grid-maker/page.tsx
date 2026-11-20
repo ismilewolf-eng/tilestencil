@@ -81,6 +81,11 @@ const faqItems = [
       "No. A grid only helps you place shapes; you still decide every line, value and colour. It is a standard technique in art classes and for murals, and many artists drop it once their eye for proportions improves.",
   },
   {
+    question: "Is this drawing grid maker free?",
+    answer:
+      "Yes. Adding a numbered grid, calculating square sizes for your paper, canvas or wall, downloading the PNG, and printing single-page or multi-page PDFs are completely free, with no sign-up and no watermark.",
+  },
+  {
     question: "Is my photo uploaded?",
     answer: "No. The photo is read and drawn by your browser on this page, and the PNG and PDF files are made on your device.",
   },
@@ -97,18 +102,18 @@ export default function DrawingGridMakerPage() {
       <FaqJsonLd items={faqItems} />
       <GridDrawingApp>
         <article className="app-guide">
-          <QuickAnswer heading="How to draw with a grid">
+          <QuickAnswer heading="Free drawing grid maker for any photo">
             <p>
-              Choose your reference photo and pick how many squares go across: 6 to 8 for a first drawing, more for faces. The grid maker draws the
-              squares on the photo and names them A1, A2, B1 and so on.
+              Choose your reference photo and pick how many squares go across (6 to 8 for a first drawing, 10 or more for faces). The grid maker
+              puts numbered squares (A1, A2, B1…) over the photo, with options for line colour, diagonal guides and black-and-white value view.
             </p>
             <p>
-              Enter the size of your paper, canvas or wall. You get the number of squares to draw and the size of each one, rounded to what a ruler
-              can mark, so the whole grid fits.
+              Enter the size of your paper, canvas or wall to see how many squares to draw and how big each one is, rounded down to a ruler step
+              (1 mm or 1/8 in). For example, an 11 × 14 in sheet at 6 squares across takes 6 × 8 squares of 1 3/4 in each.
             </p>
             <p>
-              Rule that grid lightly in pencil, then copy what you see in each square of the photo into the same square of your drawing. Erase the
-              lines when you finish.
+              Completely free, with no sign-up, no watermark and no upload: download the gridded photo as a PNG, print it on one US Letter or A4
+              page, or print the empty grid at full size across several pages.
             </p>
           </QuickAnswer>
 

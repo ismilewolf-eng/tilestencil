@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideShell } from "@/components/GuideShell";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
-import { languageAlternates } from "@/lib/locale";
+import { languageAlternates, localizedPath } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "Print A0 Sewing Patterns on A4 & Letter at 100% Actual Size",
@@ -92,6 +92,11 @@ export default function A0SewingGuideEnPage() {
             <li><strong>Foolproof Assembly Grid:</strong> Numbered coordinates (A1, A2, B1, B2) and corner trim marks eliminate assembly confusion.</li>
             <li><strong>High-Contrast B&amp;W Mode:</strong> Turn colored pattern layers into crisp monochrome lines to save valuable printer ink.</li>
           </ul>
+          <p>
+            Ready to test home tiling on a real sewing project? Download our{" "}
+            <Link href={localizedPath("en", "treeSkirt")}>free Christmas tree skirt pattern</Link> (36–60 in round or paneled, already split for A4 and Letter) or our{" "}
+            <Link href={localizedPath("en", "stockingPattern")}>printable Christmas stocking pattern</Link> with included seam allowance.
+          </p>
         </section>
 
         <section>

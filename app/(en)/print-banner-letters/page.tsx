@@ -88,6 +88,11 @@ export default function EnglishPrintBannerLettersPage() {
             Running a school fundraiser, party, or community prize draw? Pair your banner with our{" "}
             <Link href={localizedPath("en", "raffleTickets")}>numbered raffle ticket template</Link> to print sequential tickets with tear-off stubs on US Letter or A4.
           </p>
+          <p>
+            Decorating a classroom door or mailing seasonal invitations for your event? You can also print{" "}
+            <Link href={localizedPath("en", "gingerbreadMan")}>large 2 ft and 3 ft gingerbread man and girl templates</Link> across multiple sheets, or generate{" "}
+            <Link href={localizedPath("en", "addressLabels")}>Avery 5160 and 8160 address labels</Link> straight from your guest spreadsheet.
+          </p>
         </section>
 
         <section>

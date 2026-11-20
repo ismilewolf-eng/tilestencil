@@ -190,6 +190,14 @@ export type AppDefaults = {
 
 type HubCard = { route: SiteRoute; icon: string; title: [string, string]; body: [string, string]; cta: [string, string] };
 
+export const PERIPHERAL_HUB_ROUTES = new Set<SiteRoute>([
+  "addressLabels",
+  "stockingPattern",
+  "treeSkirt",
+  "gingerbreadHouse",
+  "gingerbreadMan",
+]);
+
 const HUB_CARDS: HubCard[] = [
   { route: "photoToStencil", icon: "✂️", title: ["照片转镂空模板", "Photo to Stencil Maker"], body: ["把照片变成可调黑白分界的镂空模板，按真实尺寸分页打印。", "Turn any photo into an adjustable black-and-white stencil and print it at actual size."], cta: ["开始制作 →", "Make a stencil →"] },
   { route: "pumpkinStencil", icon: "🎃", title: ["南瓜雕刻模板生成器", "Pumpkin Stencil Maker"], body: ["用任意照片做万圣节南瓜雕刻模板，按南瓜实际大小打印。", "Make a custom pumpkin carving stencil from any photo, sized to your pumpkin."], cta: ["制作南瓜模板 →", "Make a pumpkin stencil →"] },
@@ -205,6 +213,11 @@ const HUB_CARDS: HubCard[] = [
   { route: "tattooStencil", icon: "🖋️", title: ["纹身转印模板", "Tattoo Stencil Maker"], body: ["把图案转成清晰线稿，按身体部位的真实尺寸打印。", "Turn a design into a clean stencil and print it at the exact size for the placement."], cta: ["制作纹身模板 →", "Make a tattoo stencil →"] },
   { route: "gridDrawing", icon: "▦", title: ["网格画法工具", "Drawing Grid Maker"], body: ["给参考照片加上编号方格，算好画布上每格画多大。", "Add numbered squares to a reference photo and get the matching grid for your canvas or wall."], cta: ["打开网格工具 →", "Make a drawing grid →"] },
   { route: "raffleTickets", icon: "🎟️", title: ["编号抽奖券模板", "Numbered raffle ticket template"], body: ["自动连续编号，带可填写的姓名和电话存根，每页 8 张导出 PDF。", "Printable raffle tickets with stubs and sequential numbers (001–500+), 8 per sheet as PDF."], cta: ["编号抽奖券 (PDF) →", "Numbered raffle tickets (PDF) →"] },
+  { route: "addressLabels", icon: "✉️", title: ["地址标签模板", "Address Label Template"], body: ["粘贴地址或表格行，生成对齐 Avery 5160、8160、5163 等标签纸的 PDF，免邮件合并。", "Paste addresses or spreadsheet rows and print a PDF aligned to Avery 5160, 8160, 5163 or L7160 sheets."], cta: ["制作地址标签 →", "Make address labels →"] },
+  { route: "stockingPattern", icon: "🧦", title: ["圣诞袜纸样模板", "Christmas Stocking Pattern"], body: ["免费打印 1:1 圣诞袜缝纫纸样（带袜口翻边与挂环），提供小、中、大三种尺寸。", "Free 1:1 printable sewing pattern with cuff and hanging loop in 12, 16, and 20 in sizes."], cta: ["下载圣诞袜纸样 →", "Get stocking pattern →"] },
+  { route: "treeSkirt", icon: "🎄", title: ["圣诞树裙纸样模板", "Christmas Tree Skirt Pattern"], body: ["圆形或 6/8/12 片拼接圣诞树裙纸样，含缝份，按实际尺寸分页打印到 Letter 或 A4。", "Round or 6, 8, or 12-panel tree skirt sewing pattern with seam allowance, printed at actual size."], cta: ["下载树裙纸样 →", "Get tree skirt pattern →"] },
+  { route: "gingerbreadHouse", icon: "🏠", title: ["姜饼屋图纸模板", "Gingerbread House Template"], body: ["正面、侧墙与屋顶 1:1 可打印姜饼屋模板，支持饼干烘烤或硬纸板手工搭建。", "Actual-size front, side walls, and roof templates for baked gingerbread or cardboard houses."], cta: ["下载姜饼屋模板 →", "Get gingerbread house →"] },
+  { route: "gingerbreadMan", icon: "🍪", title: ["姜饼人模板", "Gingerbread Man & Girl Template"], body: ["4 英寸饼干到 3 英尺教室门贴尺寸，可切换姜饼男孩/女孩造型并分页打印。", "Printable boy and girl gingerbread templates from 4 in cookies to 2 ft and 3 ft door cutouts."], cta: ["下载姜饼人模板 →", "Get gingerbread man →"] },
   { route: "posterGuide", icon: "🖼️", title: ["大图分页打印海报", "Multi-Page Poster Printing"], body: ["将高分辨率照片无损拆切为多张 A4/A3 拼接海报，支持自定义重叠与边距。", "Split high-resolution photos across standard A4/A3 sheets for giant wall posters."], cta: ["查看海报教程 →", "Read poster guide →"] },
   { route: "stencilGuide", icon: "🎨", title: ["墙绘与描摹模板放大", "Wall Stencils & Murals"], body: ["一键转为高对比度黑白线条，方便投影、复写纸描摹与艺术喷涂。", "Generate crisp high-contrast monochrome contours for mural transfers and tracing."], cta: ["查看墙绘教程 →", "Read mural guide →"] },
   { route: "patternGuide", icon: "📐", title: ["手工皮具与缝纫纸样 1:1 打印", "1:1 Craft & Sewing Patterns"], body: ["严格保留物理毫米精度，杜绝缩放形变，皮具木工开料不出错。", "Preserve exact physical mm scale for leathercraft, sewing blocks, and Cosplay."], cta: ["查看纸样教程 →", "Read pattern guide →"] },
@@ -216,6 +229,16 @@ const HUB_CARDS: HubCard[] = [
   { route: "blockpostersAlternative", icon: "🖼️", title: ["Blockposters 免费替代", "Blockposters Alternative"], body: ["无页数限制与水印，免费将大图切片为多张 A4/A3 纸打印。", "Free multi-page poster tiling with zero watermarks and no 7-page limit."], cta: ["查看替代说明 →", "Read alternative guide →"] },
   { route: "a0SewingGuide", icon: "🧵", title: ["A0 服装纸样打印为 A4", "Print A0 Patterns on A4"], body: ["100% 实际大小切片打印 Etsy 电子纸样，带 10x10cm 校准方块。", "Tile large A0 sewing and cosplay patterns at 100% scale on home printers."], cta: ["查看纸样打印 →", "Read sewing guide →"] },
 ];
+
+export function visibleHubCards(locale: Locale, route: SiteRoute): HubCard[] {
+  return HUB_CARDS.filter(
+    (card) =>
+      card.route !== route &&
+      hasPage(locale, card.route) &&
+      (card.route !== "raffleTickets" || route === "home" || !CITED_ROUTES.has(route)) &&
+      (!PERIPHERAL_HUB_ROUTES.has(card.route) || !CITED_ROUTES.has(route)),
+  );
+}
 
 const PREVIEW_MAX_PX = 900;
 /** Working resolution for stencil cleanup; also the resolution of a bridged export. */
@@ -1138,12 +1161,7 @@ export function TileStencilApp({
             </p>
           </div>
           <div className="guides-hub-grid">
-            {HUB_CARDS.filter(
-              (card) =>
-                card.route !== route &&
-                hasPage(locale, card.route) &&
-                (card.route !== "raffleTickets" || route === "home" || !CITED_ROUTES.has(route)),
-            ).map((card) => (
+            {visibleHubCards(locale, route).map((card) => (
               <Link className="guide-card" href={localizedPath(locale, card.route)} key={card.route}>
                 <span className="guide-card-icon" aria-hidden="true">{card.icon}</span>
                 <h3>{t(...card.title)}</h3>

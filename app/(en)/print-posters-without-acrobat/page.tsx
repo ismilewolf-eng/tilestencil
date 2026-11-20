@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideShell } from "@/components/GuideShell";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
-import { languageAlternates } from "@/lib/locale";
+import { languageAlternates, localizedPath } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "Print Multi-Page Posters Without Adobe Acrobat Pro | Free Tiling Tool",
@@ -93,6 +93,12 @@ export default function AcrobatAlternativeEnPage() {
             <li><strong>Select Paper & Margins:</strong> Pick A4, A3, or US Letter, set your printer border allowance and overlap.</li>
             <li><strong>Print at 100% Actual Size:</strong> Open the PDF in your browser and print without page scaling.</li>
           </ol>
+          <p>
+            Beyond posters, you can print ready-made seasonal cutouts and mailing sheets right from your browser—including our{" "}
+            <Link href={localizedPath("en", "gingerbreadHouse")}>printable gingerbread house template</Link>,{" "}
+            <Link href={localizedPath("en", "gingerbreadMan")}>2 ft and 3 ft gingerbread man and girl templates</Link>, and an{" "}
+            <Link href={localizedPath("en", "addressLabels")}>address label template for Avery 5160, 8160, and 5163</Link> with no Word mail merge or Acrobat needed.
+          </p>
         </section>
 
         <section className="guide-faq">

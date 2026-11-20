@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideShell } from "@/components/GuideShell";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
-import { languageAlternates } from "@/lib/locale";
+import { languageAlternates, localizedPath } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "Print Craft & Sewing Patterns at 100% Actual Size",
@@ -84,6 +84,12 @@ export default function EnglishPrintPatternActualSizePage() {
             <li><strong>Cosplay & Props:</strong> Multi-page EVA foam armor pieces and prop blueprints.</li>
             <li><strong>Sewing & Quilting:</strong> Garment pattern blocks tiled across manageable sheets.</li>
           </ul>
+          <p>
+            Looking for ready-to-print seasonal sewing and craft patterns at true 1:1 scale? Try our{" "}
+            <Link href={localizedPath("en", "stockingPattern")}>free Christmas stocking pattern</Link> with cuff and seam allowance,{" "}
+            <Link href={localizedPath("en", "treeSkirt")}>printable Christmas tree skirt pattern</Link> in round or paneled layouts, or{" "}
+            <Link href={localizedPath("en", "gingerbreadHouse")}>actual-size gingerbread house template</Link> for baked dough or cardboard builds.
+          </p>
         </section>
 
         <section>

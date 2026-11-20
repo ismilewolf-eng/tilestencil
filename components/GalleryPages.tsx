@@ -214,6 +214,18 @@ function categoryCopy(category: GalleryCategory, locale: Locale): CategoryCopy {
               seam allowance, in three sizes.
             </>,
             <>
+              Making a skirt for under the tree? Print the free <Link href={localizedPath("en", "treeSkirt")}>Christmas tree skirt pattern</Link> (round or
+              paneled, 36–60 in) at actual size.
+            </>,
+            <>
+              Building a gingerbread display or baking with kids? Grab the <Link href={localizedPath("en", "gingerbreadHouse")}>gingerbread house template</Link> or{" "}
+              <Link href={localizedPath("en", "gingerbreadMan")}>gingerbread man and girl templates</Link> from 4 in cookies to 3 ft door cutouts.
+            </>,
+            <>
+              Sending holiday cards? Paste your list into the <Link href={localizedPath("en", "addressLabels")}>address label template</Link> for Avery 5160,
+              8160, or L7160 sheets with no mail merge.
+            </>,
+            <>
               Hosting a holiday bazaar or party draw? Make <Link href={localizedPath("en", "raffleTickets")}>numbered raffle tickets (PDF)</Link> with
               tear-off stubs, 8 per sheet.
             </>,

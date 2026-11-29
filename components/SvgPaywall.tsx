@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PaymentMarks } from "@/components/PaymentMarks";
 import { readFirstTouch, sourceTag } from "@/lib/attribution";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { tr, type Locale } from "@/lib/locale";
 import type { Product } from "@/lib/waffo";
 
@@ -84,6 +85,7 @@ export function SvgPaywall({
   onClose: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const trackedOpen = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const t = (zh: string, en: string, vars?: Record<string, string | number>) => tr(locale, zh, en, vars);
   const waffo = useWaffoCheckout(locale, onPaid, product);
@@ -93,6 +95,10 @@ export function SvgPaywall({
   const shownPrice = pack ? (config.pack?.price ?? config.price) : sheet ? (config.sheet?.price ?? config.price) : list ? (config.list?.price ?? config.price) : config.price;
 
   useEffect(() => {
+    if (!trackedOpen.current) {
+      trackedOpen.current = true;
+      trackFunnelEvent("paywall_open");
+    }
     let cancelled = false;
     let buttons: { close?: () => void } | null = null;
     loadSdk(config.clientId, config.currency, Boolean(config.waffo))
@@ -103,6 +109,7 @@ export function SvgPaywall({
             ? { layout: "vertical", shape: "rect", color: "gold", label: "paypal", height: 45 }
             : { layout: "vertical", shape: "rect", label: "pay", height: 44 },
           createOrder: async () => {
+            trackFunnelEvent("checkout_paypal_click");
             const response = await fetch("/api/svg/order", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -119,7 +126,10 @@ export function SvgPaywall({
               body: JSON.stringify({ orderId: orderID }),
             });
             const result = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; product?: Product };
-            if (result.ok) onPaid(orderID, result.product ?? "svg");
+            if (result.ok) {
+              trackFunnelEvent("unlock_complete");
+              onPaid(orderID, result.product ?? "svg");
+            }
             else setMessage(t("付款没有确认成功，没有扣款请重试；已扣款请发邮件联系我们。", "The payment could not be confirmed. If you were charged, email us and we will sort it out."));
           },
           onError: () => setMessage(t("付款出错了，请重试。", "Something went wrong with the payment. Please try again.")),
@@ -250,6 +260,7 @@ function useWaffoCheckout(locale: Locale, onPaid: (orderId: string, product: Pro
       });
       const result = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; product?: Product };
       if (result.ok) {
+        trackFunnelEvent("unlock_complete");
         setState({ kind: "idle" });
         paidRef.current(ref, result.product ?? "svg");
         return true;
@@ -287,6 +298,7 @@ function useWaffoCheckout(locale: Locale, onPaid: (orderId: string, product: Pro
   }, [waitingRef]);
 
   async function start() {
+    trackFunnelEvent("checkout_waffo_click");
     // Open the tab inside the click so pop-up blockers allow it, then point it at the checkout.
     const tab = window.open("", "_blank");
     setState({ kind: "starting" });

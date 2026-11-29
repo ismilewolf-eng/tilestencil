@@ -2,6 +2,7 @@
  * PDF for the gingerbread man & girl template: one grid sheet of copies, or the figure split across sheets.
  * Everything is vector; tiled sheets draw the whole figure clipped to their own area.
  */
+import { trackFunnelEvent } from "@/lib/funnel";
 import type { PaperSize } from "@/lib/geometry";
 import { drawRegistrationMarks, type JsPdfInstance } from "@/lib/pdf-export";
 import { KEY_MM, MARGIN_MM, figureFor, manLayout, scaled, type ManFigure, type ManVariant, type Point } from "@/lib/gingerbreadman";
@@ -101,7 +102,10 @@ export async function exportManPdf({
     note(`${fig.title}, ${label} · ${layout.copies.length} on this sheet`);
     for (const [x, y] of layout.copies) drawMan(pdf, fig, heightMm, x, y, details);
     check(pdf, MARGIN_MM + 4, paper.heightMm - MARGIN_MM - KEY_MM + 6);
-    if (save) pdf.save(`${filePrefix}-${Math.round(heightMm)}mm-${paperSize}.pdf`);
+    if (save) {
+      pdf.save(`${filePrefix}-${Math.round(heightMm)}mm-${paperSize}.pdf`);
+      trackFunnelEvent("free_pdf_export");
+    }
     return 1;
   }
 
@@ -127,6 +131,9 @@ export async function exportManPdf({
     pdf.restoreGraphicsState();
     drawRegistrationMarks(pdf, tile, plan);
   });
-  if (save) pdf.save(`${filePrefix}-${Math.round(heightMm)}mm-${paperSize}.pdf`);
+  if (save) {
+    pdf.save(`${filePrefix}-${Math.round(heightMm)}mm-${paperSize}.pdf`);
+    trackFunnelEvent("free_pdf_export");
+  }
   return layout.tiles.length;
 }

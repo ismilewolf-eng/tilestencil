@@ -4,6 +4,7 @@
  * draws the whole pattern clipped to its own area, so labels that cross a sheet edge line up again
  * when the sheets are taped together.
  */
+import { trackFunnelEvent } from "@/lib/funnel";
 import { getPaperDimensions, type PaperSize, type TilePlan } from "@/lib/geometry";
 import { drawRegistrationMarks, type JsPdfInstance } from "@/lib/pdf-export";
 import { bounds, patternPlan, stockingOutline, stockingPattern, sizeById, usedTiles, type Point, type StockingPattern, type StockingSize } from "@/lib/stocking";
@@ -168,6 +169,7 @@ export async function exportStockingPatternPdf({
   }
 
   pdf.save(stockingFileName(sizeId, paperSize, "pattern"));
+  trackFunnelEvent("free_pdf_export");
   return tiles.length;
 }
 
@@ -201,6 +203,7 @@ export async function exportStockingOutlinePdf({ paperSize }: { paperSize: Paper
   pdf.setTextColor(...MUTED);
   pdf.text("Christmas stocking outline · free from tilestencil.com/christmas-stocking-pattern", paper.widthMm / 2, paper.heightMm - margin + 6, { align: "center" });
   pdf.save(stockingFileName("medium", paperSize, "outline"));
+  trackFunnelEvent("free_pdf_export");
 }
 
 /**

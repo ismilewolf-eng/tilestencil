@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+/**
+ * Read-only CLI to view daily per-page anonymous conversion funnel counts from Cloudflare KV.
+ *
+ * Usage:
+ *   node scripts/funnel-report.mjs                 # Last 14 UTC days
+ *   node scripts/funnel-report.mjs --days 7        # Last 7 UTC days
+ *   node scripts/funnel-report.mjs --date 2026-11-28
+ *   node scripts/funnel-report.mjs --route /christmas-stocking-pattern
+ *   node scripts/funnel-report.mjs --json
+ */
+
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+const NAMESPACE_ID = process.env.TILESTENCIL_KV_ID || "9724b900c59d4c4e9d7eb610fee47115";
+const EVENTS = ["free_pdf_export", "paywall_open", "checkout_paypal_click", "checkout_waffo_click", "unlock_complete"];
+const WRANGLER_BIN = resolve(process.cwd(), "node_modules/wrangler/bin/wrangler.js");
+
+function parseArgs(argv) {
+  const opts = { days: 14, date: null, route: null, json: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--json") opts.json = true;
+    else if (arg === "--days" && argv[i + 1]) opts.days = Math.max(1, Number.parseInt(argv[++i], 10) || 14);
+    else if (arg === "--date" && argv[i + 1]) opts.date = argv[++i];
+    else if (arg === "--route" && argv[i + 1]) opts.route = argv[++i].toLowerCase().replace(/\/+$/, "") || "/";
+  }
+  return opts;
+}
+
+function runWrangler(args) {
+  const output = existsSync(WRANGLER_BIN)
+    ? execFileSync(process.execPath, [WRANGLER_BIN, ...args], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      })
+    : execFileSync("npx", ["wrangler", ...args], {
+        encoding: "utf8",
+        shell: process.platform === "win32",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+  return output.trim();
+}
+
+function parseKey(key) {
+  if (!key.startsWith("fn:")) return null;
+  const rest = key.slice(3);
+  const first = rest.indexOf(":");
+  const last = rest.lastIndexOf(":");
+  if (first <= 0 || last <= first) return null;
+  const date = rest.slice(0, first);
+  const route = rest.slice(first + 1, last);
+  const event = rest.slice(last + 1);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !EVENTS.includes(event)) return null;
+  return { date, route, event };
+}
+
+function pct(num, den) {
+  if (!den) return "-";
+  return `${((num / den) * 100).toFixed(1)}%`;
+}
+
+function emptyRow() {
+  return {
+    free_pdf_export: 0,
+    paywall_open: 0,
+    checkout_paypal_click: 0,
+    checkout_waffo_click: 0,
+    unlock_complete: 0,
+  };
+}
+
+function addRow(target, row) {
+  for (const e of EVENTS) target[e] += row[e];
+}
+
+function formatLine(label, r) {
+  const checkout = r.checkout_paypal_click + r.checkout_waffo_click;
+  return [
+    label.padEnd(36),
+    String(r.free_pdf_export).padStart(7),
+    String(r.paywall_open).padStart(7),
+    String(r.checkout_paypal_click).padStart(7),
+    String(r.checkout_waffo_click).padStart(7),
+    String(r.unlock_complete).padStart(7),
+    pct(r.paywall_open, r.free_pdf_export).padStart(9),
+    pct(checkout, r.paywall_open).padStart(9),
+    pct(r.unlock_complete, checkout).padStart(9),
+  ].join(" ");
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const prefix = opts.date ? `fn:${opts.date}:` : "fn:";
+  const raw = runWrangler(["kv", "key", "list", "--namespace-id", NAMESPACE_ID, "--prefix", prefix, "--remote"]);
+  const entries = JSON.parse(raw || "[]");
+
+  const cutoff = opts.date
+    ? null
+    : new Date(Date.now() - (opts.days - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  /** @type {Map<string, Map<string, ReturnType<typeof emptyRow>>>} */
+  const byDate = new Map();
+  /** @type {Map<string, ReturnType<typeof emptyRow>>} */
+  const byRoute = new Map();
+  const total = emptyRow();
+
+  for (const entry of entries) {
+    const parsed = parseKey(entry.name);
+    if (!parsed) continue;
+    if (opts.date && parsed.date !== opts.date) continue;
+    if (cutoff && parsed.date < cutoff) continue;
+    if (opts.route && parsed.route !== opts.route) continue;
+
+    let count = Number(entry.metadata?.count);
+    if (!Number.isFinite(count)) {
+      const value = runWrangler(["kv", "key", "get", entry.name, "--namespace-id", NAMESPACE_ID, "--remote"]);
+      count = Number.parseInt(value, 10) || 0;
+    }
+
+    if (!byDate.has(parsed.date)) byDate.set(parsed.date, new Map());
+    const routeMap = byDate.get(parsed.date);
+    if (!routeMap.has(parsed.route)) routeMap.set(parsed.route, emptyRow());
+    routeMap.get(parsed.route)[parsed.event] += count;
+
+    if (!byRoute.has(parsed.route)) byRoute.set(parsed.route, emptyRow());
+    byRoute.get(parsed.route)[parsed.event] += count;
+    total[parsed.event] += count;
+  }
+
+  if (opts.json) {
+    const dates = Object.fromEntries(
+      [...byDate.entries()]
+        .sort(([a], [b]) => b.localeCompare(a))
+        .map(([d, m]) => [d, Object.fromEntries([...m.entries()].sort(([a], [b]) => a.localeCompare(b)))]),
+    );
+    const routes = Object.fromEntries([...byRoute.entries()].sort(([a], [b]) => a.localeCompare(b)));
+    console.log(JSON.stringify({ range: opts.date || `last_${opts.days}_days`, total, byRoute: routes, byDate: dates }, null, 2));
+    return;
+  }
+
+  const header = [
+    "Route".padEnd(36),
+    "PDF".padStart(7),
+    "Paywall".padStart(7),
+    "PayPal".padStart(7),
+    "Waffo".padStart(7),
+    "Unlock".padStart(7),
+    "PW/PDF".padStart(9),
+    "Chk/PW".padStart(9),
+    "Unl/Chk".padStart(9),
+  ].join(" ");
+  const divider = "-".repeat(header.length);
+
+  console.log(`TileStencil Anonymous Funnel (${opts.date ? `UTC ${opts.date}` : `last ${opts.days} UTC days`}${opts.route ? `, route=${opts.route}` : ""})`);
+  if (byDate.size === 0) {
+    console.log("(no funnel events recorded in this range)");
+    return;
+  }
+
+  console.log("\n=== Totals by Route ===");
+  console.log(header);
+  console.log(divider);
+  for (const [route, row] of [...byRoute.entries()].sort((a, b) => b[1].free_pdf_export + b[1].paywall_open - (a[1].free_pdf_export + a[1].paywall_open))) {
+    console.log(formatLine(route, row));
+  }
+  console.log(divider);
+  console.log(formatLine("TOTAL", total));
+
+  console.log("\n=== Daily Breakdown (UTC) ===");
+  for (const [date, routeMap] of [...byDate.entries()].sort(([a], [b]) => b.localeCompare(a))) {
+    console.log(`\n[${date}]`);
+    console.log(header);
+    const dayTotal = emptyRow();
+    for (const [route, row] of [...routeMap.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      console.log(formatLine(route, row));
+      addRow(dayTotal, row);
+    }
+    console.log(divider);
+    console.log(formatLine("DAY TOTAL", dayTotal));
+  }
+}
+
+main();

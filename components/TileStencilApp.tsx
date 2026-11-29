@@ -31,6 +31,7 @@ import {
   type ExportImage,
   type RenderMode,
 } from "@/lib/pdf-export";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { SAMPLE_PRESETS, type SamplePreset } from "@/lib/sample-presets";
 
 type Status =
@@ -749,6 +750,7 @@ export function TileStencilApp({
           });
         },
       });
+      trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
         message: t("PDF 已生成，浏览器应已开始下载。", "Your PDF is ready and your browser should have started the download."),

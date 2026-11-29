@@ -4,14 +4,15 @@ import { localMetadata } from "@/lib/local-metadata";
 import { localizedPath } from "@/lib/locale";
 
 export const metadata = localMetadata("es", "blockpostersAlternative", {
-  title: "Block Posters Gratis en Español: Imprime una Imagen en Varias Hojas",
+  title: "Block Posters Gratis Online: PDF A4 y Carta Sin Marca de Agua",
   description:
-    "Haz un block poster gratis: divide cualquier imagen en varias hojas tamaño carta o A4 al tamaño exacto, sin límite de hojas y sin marca de agua. Ideal para moldes de piñatas y murales. Sin registro.",
+    "Crea block posters gratis online en PDF A4 o Carta a tamaño real (100%). Sin registro, sin marca de agua ni límite de hojas. Ideal para piñatas y murales.",
   keywords: [
     "block posters",
     "block posters gratis",
-    "block poster en español",
     "block posters online",
+    "block poster en español",
+    "imprimir imagen en varias hojas pdf",
     "moldes de piñatas block poster",
     "alternativa a block posters",
   ],
@@ -56,23 +57,26 @@ export default function SpanishBlockPostersPage() {
       locale="es"
       route="blockpostersAlternative"
       intro={{
-        eyebrow: "BLOCK POSTERS GRATIS",
-        heading: "Block poster gratis: tu imagen en varias hojas, al tamaño exacto.",
-        copy: "Elige la imagen, escribe el tamaño final en centímetros y descarga el PDF dividido en hojas tamaño carta, A4 o A3. Sin límite de hojas, sin marca de agua y sin registro.",
+        eyebrow: "BLOCK POSTERS GRATIS · ONLINE Y SIN REGISTRO",
+        heading: "Block posters gratis online: imprime tu imagen en varias hojas A4 o Carta al 100%.",
+        copy: "Úsalo directo en tu navegador, gratis, sin registro y sin marca de agua: elige tu JPG o PNG, indica el tamaño final exacto en cm o pulgadas y descarga el PDF multipágina en hoja Carta, A4 o A3 listo para imprimir y armar.",
       }}
       defaults={{ widthCm: 60, heightCm: 84, paperSize: "letter" }}
       howToName="Cómo hacer un block poster gratis"
       howToDescription="Divide una imagen en varias hojas a tamaño real y arma un póster o molde grande."
       howToSteps={howToSteps}
       quick={{
-        heading: "Cómo hacer un block poster gratis",
+        heading: "Alternativa gratis a Block Posters: sin límite de hojas ni marca de agua",
         paragraphs: [
           <>
-            Elige la imagen arriba, escribe el tamaño final (por ejemplo, 60 × 84 cm), selecciona tamaño carta y descarga el PDF.
-            Cada hoja sale numerada, con marcas de corte y traslape. Imprime en <strong>Tamaño real / 100%</strong> y pega las
-            hojas. No hay límite de hojas ni marca de agua.
+            Elige tu imagen arriba, escribe el tamaño final exacto (por ejemplo, 60 × 84 cm), selecciona hoja Carta o A4 y descarga el
+            PDF multipágina al instante. Cada hoja sale numerada, con marcas de corte y traslape para pegar sin descuadres. Imprime en{" "}
+            <strong>Tamaño real / 100%</strong>. Gratis, sin registro, sin límite de hojas y sin marca de agua.
           </>,
-          <>Ejemplo: 60 × 84 cm en hojas tamaño carta verticales son 16 hojas (4 × 4).</>,
+          <>
+            Ejemplo: 60 × 84 cm en hojas tamaño Carta verticales son 16 hojas (4 × 4). Todo se procesa en tu navegador: tu imagen nunca
+            se sube a ningún servidor.
+          </>,
         ],
       }}
       sections={[

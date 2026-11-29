@@ -19,6 +19,7 @@ import {
   type LengthUnit,
 } from "@/lib/grid";
 import { DOWNLOAD_MAX_SIDE, drawGridImage, fitScale, photoJpeg } from "@/lib/grid-canvas";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { blankGridPlan, exportBlankGridPdf, exportGridPhotoPdf } from "@/lib/grid-pdf";
 import { fileStem } from "@/lib/pdf-export";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -242,6 +243,7 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
         unit,
         name: photo.name,
       });
+      trackFunnelEvent("free_pdf_export");
       setStatus({ kind: "success", message: "Your PDF is ready. Print it at 100% (Actual Size) so the squares match the size written on the page.", from: "photo" });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made. Try again, or download the PNG instead.", from: "photo" });
@@ -264,6 +266,7 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
         name: photo?.name ?? "drawing",
         onProgress: (done, total) => setStatus({ kind: "progress", message: `Drawing page ${done} of ${total}…`, from: "blank" }),
       });
+      trackFunnelEvent("free_pdf_export");
       setStatus({ kind: "success", message: `Your ${pages}-page PDF is ready. Print at 100% (Actual Size), then tape the pages together using the corner marks.`, from: "blank" });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made. Check the width and height, then try again.", from: "blank" });

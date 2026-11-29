@@ -3,6 +3,7 @@
  * sheets. Each sheet draws the whole template clipped to its own area, so lines that cross a sheet
  * edge line up again when the sheets are taped together.
  */
+import { trackFunnelEvent } from "@/lib/funnel";
 import type { PaperSize, TilePlan } from "@/lib/geometry";
 import { drawRegistrationMarks, type JsPdfInstance } from "@/lib/pdf-export";
 import { skirtPlan, skirtTemplate, usedTiles, type Point, type SkirtSpec, type Unit } from "@/lib/treeskirt";
@@ -131,5 +132,6 @@ export async function exportSkirtPatternPdf({ spec, unit, paperSize }: { spec: S
   }
 
   pdf.save(skirtFileName(spec, unit, paperSize));
+  trackFunnelEvent("free_pdf_export");
   return tiles.length;
 }

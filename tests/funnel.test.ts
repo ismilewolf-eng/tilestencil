@@ -1,0 +1,156 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { onRequestPost } from "@/functions/api/funnel";
+import {
+  cleanFunnelRoute,
+  FUNNEL_EVENTS,
+  funnelKey,
+  isAllowedFunnelOrigin,
+  isFunnelEvent,
+  parseFunnelKey,
+  trackFunnelEvent,
+  utcDateString,
+} from "@/lib/funnel";
+
+function fakeKv() {
+  const store = new Map<string, { value: string; metadata?: Record<string, unknown>; expirationTtl?: number }>();
+  return {
+    store,
+    kv: {
+      get: async (key: string) => store.get(key)?.value ?? null,
+      put: async (key: string, value: string, options?: { expirationTtl?: number; metadata?: Record<string, unknown> }) => {
+        store.set(key, { value, metadata: options?.metadata, expirationTtl: options?.expirationTtl });
+      },
+    },
+  };
+}
+
+function post(body: unknown, headers: Record<string, string> = { "content-type": "application/json" }) {
+  return new Request("https://tilestencil.com/api/funnel", {
+    method: "POST",
+    headers,
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("anonymous funnel helpers", () => {
+  it("accepts only the 5 allowlisted event names", () => {
+    for (const event of FUNNEL_EVENTS) expect(isFunnelEvent(event)).toBe(true);
+    expect(isFunnelEvent("page_view")).toBe(false);
+    expect(isFunnelEvent("free_pdf_export;drop")).toBe(false);
+    expect(isFunnelEvent(null)).toBe(false);
+  });
+
+  it("normalizes safe internal routes and rejects query strings, traversal, or arbitrary text", () => {
+    expect(cleanFunnelRoute("/")).toBe("/");
+    expect(cleanFunnelRoute("/christmas-stocking-pattern/")).toBe("/christmas-stocking-pattern");
+    expect(cleanFunnelRoute("/ES/Block-Posters-Gratis/?utm_source=x#top")).toBe("/es/block-posters-gratis");
+    expect(cleanFunnelRoute("/free-stencils//christmas/")).toBe("/free-stencils/christmas");
+    expect(cleanFunnelRoute("https://evil.example/a")).toBeNull();
+    expect(cleanFunnelRoute("/../etc/passwd")).toBeNull();
+    expect(cleanFunnelRoute("/path/with space")).toBeNull();
+    expect(cleanFunnelRoute("/file.png")).toBeNull();
+    expect(cleanFunnelRoute(`/${"a".repeat(81)}`)).toBeNull();
+    expect(cleanFunnelRoute(undefined)).toBeNull();
+  });
+
+  it("formats and parses KV keys cleanly", () => {
+    const key = funnelKey("2026-11-28", "/es/block-posters-gratis", "free_pdf_export");
+    expect(key).toBe("fn:2026-11-28:/es/block-posters-gratis:free_pdf_export");
+    expect(parseFunnelKey(key)).toEqual({
+      date: "2026-11-28",
+      route: "/es/block-posters-gratis",
+      event: "free_pdf_export",
+    });
+    expect(parseFunnelKey("req:2026-11-28T00:00:00Z:abcd")).toBeNull();
+    expect(parseFunnelKey("fn:2026-11-28:/bad:unknown_event")).toBeNull();
+  });
+
+  it("checks allowed origins safely", () => {
+    expect(isAllowedFunnelOrigin(null)).toBe(true);
+    expect(isAllowedFunnelOrigin("https://tilestencil.com")).toBe(true);
+    expect(isAllowedFunnelOrigin("https://abc123.tilestencil.pages.dev")).toBe(true);
+    expect(isAllowedFunnelOrigin("https://evil.example")).toBe(false);
+  });
+});
+
+describe("POST /api/funnel", () => {
+  it("aggregates anonymous integer counts by UTC date, route, and event with zero PII", async () => {
+    const { store, kv } = fakeKv();
+    const today = utcDateString();
+    const expectedKey = funnelKey(today, "/christmas-stocking-pattern", "paywall_open");
+
+    const r1 = await onRequestPost({
+      env: { REQUESTS: kv },
+      request: post(
+        { event: "paywall_open", route: "/christmas-stocking-pattern/?foo=1", ip: "1.2.3.4", filename: "secret.png" },
+        { "content-type": "text/plain", origin: "https://tilestencil.com" },
+      ),
+    });
+    expect(r1.status).toBe(200);
+
+    const r2 = await onRequestPost({
+      env: { REQUESTS: kv },
+      request: post({ event: "paywall_open", route: "/christmas-stocking-pattern/" }),
+    });
+    expect(r2.status).toBe(200);
+
+    expect(store.size).toBe(1);
+    const saved = store.get(expectedKey);
+    expect(saved?.value).toBe("2");
+    expect(saved?.metadata).toEqual({ count: 2 });
+    expect(saved?.expirationTtl).toBe(365 * 24 * 60 * 60);
+  });
+
+  it("rejects non-allowlisted events, bad routes, foreign origins, and missing KV", async () => {
+    const { store, kv } = fakeKv();
+    expect((await onRequestPost({ env: { REQUESTS: kv }, request: post({ event: "other", route: "/" }) })).status).toBe(400);
+    expect((await onRequestPost({ env: { REQUESTS: kv }, request: post({ event: "free_pdf_export", route: "https://x" }) })).status).toBe(400);
+    expect((await onRequestPost({ env: { REQUESTS: kv }, request: post("not-json") })).status).toBe(400);
+    expect(
+      (await onRequestPost({ env: { REQUESTS: kv }, request: post({ event: "free_pdf_export", route: "/" }, { origin: "https://evil.example" }) })).status,
+    ).toBe(403);
+    expect((await onRequestPost({ env: {}, request: post({ event: "free_pdf_export", route: "/" }) })).status).toBe(503);
+    expect(store.size).toBe(0);
+  });
+});
+
+describe("client trackFunnelEvent", () => {
+  it("uses navigator.sendBeacon when available and falls back to keepalive fetch", () => {
+    const sendBeacon = vi.fn((_url: string, _data?: BodyInit | null) => true);
+    const fetchSpy = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal("window", { location: { pathname: "/es/block-posters-gratis/" } });
+    vi.stubGlobal("navigator", { sendBeacon });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    trackFunnelEvent("free_pdf_export");
+    expect(sendBeacon).toHaveBeenCalledTimes(1);
+    expect(sendBeacon.mock.calls[0][0]).toBe("/api/funnel");
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    sendBeacon.mockReturnValueOnce(false);
+    trackFunnelEvent("unlock_complete", "/free-stencils/christmas");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/funnel",
+      expect.objectContaining({
+        method: "POST",
+        keepalive: true,
+        credentials: "omit",
+        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas" }),
+      }),
+    );
+  });
+
+  it("never throws when sendBeacon or fetch fails", () => {
+    vi.stubGlobal("window", { location: { pathname: "/" } });
+    vi.stubGlobal("navigator", {
+      sendBeacon: () => {
+        throw new Error("blocked");
+      },
+    });
+    expect(() => trackFunnelEvent("paywall_open")).not.toThrow();
+  });
+});

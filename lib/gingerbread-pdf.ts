@@ -3,6 +3,7 @@
  * size. Each piece is clipped to its own area on the sheet, so a piece split across two sheets lines up
  * again when they are taped together.
  */
+import { trackFunnelEvent } from "@/lib/funnel";
 import type { PaperSize } from "@/lib/geometry";
 import { drawRegistrationMarks, type JsPdfInstance } from "@/lib/pdf-export";
 import { houseSheets, housePieces, type HouseSize, type Material, type Point, type Sheet, type Unit } from "@/lib/gingerbread";
@@ -135,5 +136,6 @@ export async function exportHouseTemplatePdf({
 
   pdf.setTextColor(...MUTED);
   pdf.save(houseFileName(fileLabel, paperSize, material));
+  trackFunnelEvent("free_pdf_export");
   return sheets.length;
 }

@@ -7,6 +7,7 @@ import { FullListOffer, useListAccess } from "@/components/FullListOffer";
 import { PatternRequest } from "@/components/PatternRequest";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { localizedPath } from "@/lib/locale";
 import { TICKET_FREE, ticketLayout, ticketNumber, ticketPosition, ticketProblem, TICKETS_PER_SHEET, type TicketSpec } from "@/lib/sheets";
 
@@ -114,6 +115,7 @@ export function RaffleTicketApp({ children }: { children?: ReactNode }) {
     try {
       const { exportTicketsPdf } = await import("@/lib/sheets-pdf");
       const made = await exportTicketsPdf(out, paper);
+      if (!all) trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
         message: `Downloaded: tickets ${ticketNumber(out, 0)} to ${ticketNumber(out, out.count - 1)} on ${made} ${made === 1 ? "sheet" : "sheets"}. Print on card stock at 100% and cut on the dashed lines.`,

@@ -7,6 +7,7 @@ import { FullListOffer, useListAccess } from "@/components/FullListOffer";
 import { PatternRequest } from "@/components/PatternRequest";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { localizedPath } from "@/lib/locale";
 import {
   estimateWidthAt1pt,
@@ -154,6 +155,7 @@ export function LabelMakerApp({ children }: { children?: ReactNode }) {
         offsetY: num(offsetY),
         outlines: mode === "test",
       });
+      if (mode !== "all") trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
         message:

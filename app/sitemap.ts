@@ -44,6 +44,8 @@ const routes: Array<{
   { route: "treeSkirt", changeFrequency: "monthly", priority: 0.9 },
   { route: "gingerbreadMan", changeFrequency: "monthly", priority: 0.9 },
   { route: "addressLabels", changeFrequency: "monthly", priority: 0.9 },
+  { route: "avery5395", changeFrequency: "monthly", priority: 0.9 },
+  { route: "avery5366", changeFrequency: "monthly", priority: 0.9 },
   { route: "raffleTickets", changeFrequency: "monthly", priority: 0.9 },
   { route: "freeStencils", changeFrequency: "weekly", priority: 0.9 },
   { route: "halloweenStencils", changeFrequency: "weekly", priority: 0.9 },

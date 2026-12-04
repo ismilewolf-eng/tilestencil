@@ -1,5 +1,11 @@
 // Latin American Spanish UI text (tú, reads naturally in Mexico), keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const ES: Record<string, string> = {
+  "Avery 5395 Name Badge Template": "Plantilla de gafetes Avery 5395",
+  "Paste an attendee list to print 8-up adhesive name badges with optional check-in QR codes.": "Pega una lista de asistentes para imprimir 8 gafetes adhesivos por hoja con códigos QR opcionales.",
+  "Make name badges →": "Hacer gafetes →",
+  "Avery 5366 File Folder Labels": "Etiquetas para carpetas Avery 5366",
+  "Print 30-up 1/3-cut file folder tab labels from Excel or CSV with optional color-coded stripes.": "Imprime 30 etiquetas por hoja para carpetas desde Excel o CSV con franjas de color opcionales.",
+  "Make folder labels →": "Hacer etiquetas de carpeta →",
   "PDF DOWNLOADED": "PDF DESCARGADO",
   "Skip hand-cutting — get the cut-ready SVG": "Ahorra el corte manual: lleva el SVG listo para cortar",
   "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.": "Tu PDF gratis ya se guardó. Descarga este stencil con puentes en SVG exacto en milímetros para Cricut, Silhouette o cortadora láser.",

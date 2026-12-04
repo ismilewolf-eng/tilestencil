@@ -373,7 +373,7 @@ export function LabelMakerApp({ children }: { children?: ReactNode }) {
             </p>
             <p className="stocking-cricut">
               Running a raffle or fundraiser? The <Link href={localizedPath("en", "raffleTickets")}>raffle ticket template</Link> numbers every ticket for
-              you.
+              you. For other sheets, print <Link href={localizedPath("en", "avery5395")}>Avery 5395 name badges</Link> and {" "}<Link href={localizedPath("en", "avery5366")}>Avery 5366 file folder labels</Link>.
             </p>
           </section>
         </div>

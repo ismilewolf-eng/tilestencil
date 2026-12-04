@@ -9,6 +9,8 @@ const ROOT = process.cwd();
 
 const TARGET_ROUTES: SiteRoute[] = [
   "addressLabels",
+  "avery5395",
+  "avery5366",
   "stockingPattern",
   "treeSkirt",
   "gingerbreadHouse",

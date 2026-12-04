@@ -42,6 +42,8 @@ export type SiteRoute =
   | "gingerbreadHouse"
   | "treeSkirt"
   | "gingerbreadMan"
+  | "avery5395"
+  | "avery5366"
   | "addressLabels"
   | "raffleTickets";
 
@@ -80,12 +82,14 @@ const routeSuffix: Record<SiteRoute, string> = {
   gingerbreadHouse: "/gingerbread-house-template",
   treeSkirt: "/christmas-tree-skirt-pattern",
   gingerbreadMan: "/gingerbread-man-template",
+  avery5395: "/avery-5395-template",
+  avery5366: "/avery-5366-template",
   addressLabels: "/address-label-template",
   raffleTickets: "/raffle-ticket-template",
 };
 
 /** New pages are written in English only (2026-10-21); other languages get them once they draw traffic. */
-const EN_ONLY = new Set<SiteRoute>(["gridDrawing", "stockingPattern", "gingerbreadHouse", "treeSkirt", "gingerbreadMan", "addressLabels", "raffleTickets"]);
+const EN_ONLY = new Set<SiteRoute>(["gridDrawing", "stockingPattern", "gingerbreadHouse", "treeSkirt", "gingerbreadMan", "addressLabels", "avery5395", "avery5366", "raffleTickets"]);
 
 /**
  * Pages written for Brazilian and Spanish-speaking visitors, with slugs in their language.

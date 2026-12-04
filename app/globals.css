@@ -4205,3 +4205,5 @@ select {
 .post-offer-primary:hover, .post-offer-secondary:hover { filter: brightness(0.95); }
 .post-offer button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .post-offer button:disabled { opacity: 0.6; cursor: wait; }
+
+.office-preview { display: block; width: 100%; max-width: 420px; margin: 12px auto; height: auto; background: white; border: 1px solid var(--rule); }

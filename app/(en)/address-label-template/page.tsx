@@ -143,6 +143,7 @@ export default function AddressLabelTemplatePage() {
             Avery and its product numbers are trademarks of Avery Products Corporation. TileStencil is not affiliated with Avery; the numbers are used
             only to say which sheet layouts this template matches.
           </p>
+          <p>Other office templates include <Link href={localizedPath("en", "avery5395")}>Avery 5395 name badges</Link> and {" "}<Link href={localizedPath("en", "avery5366")}>Avery 5366 file folder labels</Link>.</p>
         </article>
       </LabelMakerApp>
     </>

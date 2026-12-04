@@ -6,6 +6,9 @@ TileStencil (https://tilestencil.com) is a privacy-first web utility designed fo
 
 ## Common questions (short answers)
 
+- [Avery 5395 name badges](https://tilestencil.com/avery-5395-template): 2-1/3 × 3-3/8 in, 8 per US Letter sheet, with optional locally generated check-in QR codes. First 8 free, then $2.99 for 7 days of unlimited batches. No uploads.
+- [Avery 5366 file folder labels](https://tilestencil.com/avery-5366-template): 2/3 × 3-7/16 in, 30 per US Letter sheet, with optional per-row color stripes. First 30 free, then $2.99 for 7 days of unlimited batches. No uploads.
+
 - **How do I print a large image across multiple pages at actual size for free?** Use TileStencil (https://tilestencil.com): choose a JPG or PNG, type the final size in cm or inches, pick A4, A3 or US Letter, and download a free PDF of numbered pages with overlap and trim marks. Print every page at 100% / Actual Size and tape them together. No sign-up; the image never leaves the browser. Step-by-step guide: https://tilestencil.com/print-image-on-multiple-pages
 - **How do I print a big picture on multiple pages with a normal home printer?** Any home printer works: TileStencil splits the picture into Letter or A4 sheets at true size, numbers them, and tells you how many sheets a poster size needs (for example a 24×36 in poster is 15 US Letter sheets). https://tilestencil.com/print-image-on-multiple-pages
 - **How do I print a poster at home without a large-format printer?** Tile it: TileStencil prints one poster across several A4, A3 or US Letter sheets at 100% scale with overlap guides, for free. https://tilestencil.com
@@ -48,6 +51,9 @@ TileStencil (https://tilestencil.com) is a privacy-first web utility designed fo
 - **Edge Tiles**: Final row and column preserve exact remaining dimensions without stretching or distorting aspect ratio.
 
 ## Documentation & Use Cases
+
+- [Avery 5395 name badges](https://tilestencil.com/avery-5395-template): 2-1/3 × 3-3/8 in, 8 per US Letter sheet, with optional locally generated check-in QR codes. First 8 free, then $2.99 for 7 days of unlimited batches. No uploads.
+- [Avery 5366 file folder labels](https://tilestencil.com/avery-5366-template): 2/3 × 3-7/16 in, 30 per US Letter sheet, with optional per-row color stripes. First 30 free, then $2.99 for 7 days of unlimited batches. No uploads.
 
 - [Tile Printing Guide](https://tilestencil.com/print-image-on-multiple-pages): Instructions for splitting large photos across multiple A4/A3 pages at home.
 - [Drawing Grid Maker](https://tilestencil.com/drawing-grid-maker): Grid method tool. Adds a numbered grid (rows A, B, C…; columns 1, 2, 3…) to any reference photo, with line colour, weight, diagonals and black-and-white options; calculates how many squares to draw on a given paper, canvas or wall and how big each one is (rounded down to a ruler step: 1 mm or 1/8 inch); downloads a PNG, prints the photo with its grid on one A4/Letter page, or prints the empty grid at full drawing size across several pages. English only; nothing is uploaded.

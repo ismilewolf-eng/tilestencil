@@ -1,5 +1,8 @@
 "use client";
 
+import { saveFile } from "@/lib/unlock";
+import { ChristmasPostOffer } from "@/components/ChristmasPostOffer";
+import { usePostExportOffer } from "@/components/PostExportOffer";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -133,6 +136,7 @@ export function GingerbreadManApp({ children }: { children?: ReactNode }) {
   const [custom, setCustom] = useState("24");
   const [details, setDetails] = useState(true);
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
@@ -161,6 +165,7 @@ export function GingerbreadManApp({ children }: { children?: ReactNode }) {
     try {
       const { exportManPdf } = await import("@/lib/gingerbreadman-pdf");
       const count = await exportManPdf({ heightMm, details, paperSize, label, variant });
+      offer.show();
       setStatus({ kind: "success", message: `Downloaded: ${count} ${count === 1 ? "sheet" : "sheets"}. Print at 100% (Actual Size) and check the 1 in square before cutting.` });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made in this browser. Reload the page and try again, or try another browser." });
@@ -351,6 +356,9 @@ export function GingerbreadManApp({ children }: { children?: ReactNode }) {
                 {status.message}
               </p>
             ) : null}
+            {offer.showKey > 0 && <ChristmasPostOffer offer={offer} title={oneSheet ? "Cutting multiples on a Cricut or laser?" : `Skip taping ${sheets} sheets — cut clean with SVG`}
+                body="Your free PDF is saved. Get this exact size as a cut-ready SVG, or unlock all 3 Christmas patterns and 28 stencils in one ZIP." packLabel="Christmas Pack: 3 patterns + 28 stencils (ZIP)"
+                svg={{ slug: "christmas-pattern-gingerbread-man", label: "Just this template as cut-ready SVG", download: () => saveFile(variant === "girl" ? "gingerbread-girl-template.svg" : "gingerbread-man-template.svg", manSvg(heightMm, details, variant), "image/svg+xml") }} disabled={Boolean(problem)} />}
             <p className="grid-note">Print at 100% (Actual Size), not &quot;Fit to page&quot;. For big sizes, trim each sheet on its corner marks and tape them in order.</p>
             <p className="stocking-cricut">
               Building a gingerbread house too? The <Link href={localizedPath("en", "gingerbreadHouse")}>gingerbread house template</Link> prints the

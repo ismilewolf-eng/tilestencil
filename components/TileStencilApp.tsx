@@ -1,5 +1,6 @@
 "use client";
 
+import { usePostExportOffer, PostExportOffer } from "@/components/PostExportOffer";
 import type { ChangeEvent, DragEvent, ReactNode } from "react";
 import { UpdatedNote } from "@/components/UpdatedNote";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -474,6 +475,7 @@ export function TileStencilApp({
     void loadSvgPaymentConfig().then(setSvgPayment);
   }, []);
   const [fileError, setFileError] = useState<string | null>(null);
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -606,12 +608,14 @@ export function TileStencilApp({
         t("这个图片无法解码。请换一个 JPG 或 PNG。", "This image could not be decoded. Choose another JPG or PNG."),
       );
       const nextImage = { dataUrl, name: file.name, ...dimensions };
+      offer.dismiss();
       setImage(nextImage);
 
       if (keepAspectRatio && Number(widthInput) > 0) {
         setHeightInput(cleanNumber(Number(widthInput) / (dimensions.widthPx / dimensions.heightPx)));
       }
     } catch (error) {
+      offer.dismiss();
       setImage(null);
       setFileError(getPlanError(error, t("无法读取这个文件。", "This file could not be read.")));
     }
@@ -640,6 +644,7 @@ export function TileStencilApp({
   keepAspectRef.current = keepAspectRatio;
 
   function acceptGeneratedImage(next: ExportImage | null): void {
+    offer.dismiss();
     setImage(next);
     setStatus(null);
     const width = Number(widthRef.current);
@@ -659,6 +664,7 @@ export function TileStencilApp({
   }
 
   function resetImage(): void {
+    offer.dismiss();
     setImage(null);
     setFileError(null);
     setStatus(null);
@@ -668,6 +674,7 @@ export function TileStencilApp({
   }
 
   function applyPreset(preset: SamplePreset): void {
+    offer.dismiss();
     setImage(preset.image);
     const targetWidth = fromMillimeters(preset.widthCm * 10, unit);
     const targetHeight = fromMillimeters(preset.heightCm * 10, unit);
@@ -750,6 +757,7 @@ export function TileStencilApp({
           });
         },
       });
+      if (renderMode === "template" && stencilBuild && svgPayment?.paid === true && unlockedImage !== image) offer.show();
       trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
@@ -1012,7 +1020,7 @@ export function TileStencilApp({
               <div className="render-options">
                 {renderOptions.map(({ value, label, description }) => (
                   <label className={renderMode === value ? "render-option is-selected" : "render-option"} key={value}>
-                    <input type="radio" name="render-mode" value={value} checked={renderMode === value} onChange={() => setRenderMode(value)} />
+                    <input type="radio" name="render-mode" value={value} checked={renderMode === value} onChange={() => { offer.dismiss(); setRenderMode(value); }} />
                     <span>
                       <strong>{label}</strong>
                       <small>{description}</small>
@@ -1127,6 +1135,11 @@ export function TileStencilApp({
                   {svgPayment?.paid === true && unlockedImage !== image ? t(" · ${price}", " · ${price}", { price: svgPayment.price }) : ""}
                 </button>
               ) : null}
+              {renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && unlockedImage !== image && offer.showKey > 0 && (
+                <PostExportOffer showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")}
+                  kicker={t("PDF 已下载", "PDF DOWNLOADED")} title={t("不想手工刻纸？直接用刻字机 SVG", "Skip hand-cutting \u2014 get the cut-ready SVG")} body={t("免费 PDF 已保存。把这张已加好连接桥的模板导出为毫米级精准 SVG，直接导入 Cricut、Silhouette 或激光切割机。", "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.")} note={t("一次付款 · 本图改参数可反复导出 · 14 天退款保证", "One-time \u00b7 Re-export this image anytime \u00b7 14-day refund")}
+                  primary={{ label: t("获取可切割 SVG", "Get cut-ready SVG"), price: `$${svgPayment.price}`, onClick: () => { offer.dismiss(); requestSvgExport(); } }} />
+              )}
               {paywallOpen && svgPayment?.paid === true ? (
                 <SvgPaywall
                   config={svgPayment}

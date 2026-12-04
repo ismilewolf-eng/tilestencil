@@ -3,6 +3,7 @@ import { onRequestPost } from "@/functions/api/funnel";
 import {
   cleanFunnelRoute,
   FUNNEL_EVENTS,
+  detectFunnelDevice,
   funnelKey,
   isAllowedFunnelOrigin,
   isFunnelEvent,
@@ -37,7 +38,9 @@ afterEach(() => {
 });
 
 describe("anonymous funnel helpers", () => {
-  it("accepts only the 5 allowlisted event names", () => {
+  it("accepts only the 6 allowlisted event names", () => {
+    expect(FUNNEL_EVENTS).toHaveLength(6);
+    expect(FUNNEL_EVENTS).toContain("post_export_offer_shown");
     for (const event of FUNNEL_EVENTS) expect(isFunnelEvent(event)).toBe(true);
     expect(isFunnelEvent("page_view")).toBe(false);
     expect(isFunnelEvent("free_pdf_export;drop")).toBe(false);
@@ -64,6 +67,7 @@ describe("anonymous funnel helpers", () => {
       date: "2026-11-28",
       route: "/es/block-posters-gratis",
       event: "free_pdf_export",
+      device: "legacy",
     });
     expect(parseFunnelKey("req:2026-11-28T00:00:00Z:abcd")).toBeNull();
     expect(parseFunnelKey("fn:2026-11-28:/bad:unknown_event")).toBeNull();
@@ -139,7 +143,7 @@ describe("client trackFunnelEvent", () => {
         method: "POST",
         keepalive: true,
         credentials: "omit",
-        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas" }),
+        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas", device: "desktop" }),
       }),
     );
   });
@@ -153,4 +157,26 @@ describe("client trackFunnelEvent", () => {
     });
     expect(() => trackFunnelEvent("paywall_open")).not.toThrow();
   });
+});
+
+it("classifies narrow and coarse pointers without a user agent", () => {
+  expect(detectFunnelDevice()).toBe("desktop");
+  for (const [width, coarse, expected] of [[320, false, "mobile"], [1280, true, "mobile"], [1280, false, "desktop"]]) {
+    vi.stubGlobal("window", { innerWidth: width, matchMedia: coarse ? () => ({ matches: true }) : undefined });
+    expect(detectFunnelDevice()).toBe(expected);
+  }
+});
+
+it.each(["mobile", "desktop", "tablet", "Mozilla/5.0", "legacy"])("validates and stores device %s", async device => {
+  const { store, kv } = fakeKv();
+  const event = "post_export_offer_shown";
+  const response = await onRequestPost({ env: { REQUESTS: kv }, request: post({ event, route: "/", device }) });
+  if (device === "mobile" || device === "desktop") {
+    expect(response.status).toBe(200);
+    const key = [...store.keys()][0];
+    expect(parseFunnelKey(key)).toEqual({ date: utcDateString(), route: "/", event, device });
+  } else {
+    expect(response.status).toBe(400);
+    expect(store.size).toBe(0);
+  }
 });

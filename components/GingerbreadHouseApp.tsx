@@ -1,5 +1,8 @@
 "use client";
 
+import { saveFile } from "@/lib/unlock";
+import { ChristmasPostOffer } from "@/components/ChristmasPostOffer";
+import { usePostExportOffer } from "@/components/PostExportOffer";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -158,6 +161,7 @@ export function GingerbreadHouseApp({ children }: { children?: ReactNode }) {
   const [material, setMaterial] = useState<Material>("gingerbread");
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
   const [openings, setOpenings] = useState(true);
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
@@ -202,6 +206,7 @@ export function GingerbreadHouseApp({ children }: { children?: ReactNode }) {
     try {
       const { exportHouseTemplatePdf } = await import("@/lib/gingerbread-pdf");
       const count = await exportHouseTemplatePdf({ size, sizeLabel, fileLabel: preset, material, unit, openings, paperSize });
+      offer.show();
       setStatus({
         kind: "success",
         message: `Downloaded: ${count} ${count === 1 ? "sheet" : "sheets"}. Print at 100% (Actual Size), check the 1 in square on the roof, then cut each piece twice.`,
@@ -401,6 +406,9 @@ export function GingerbreadHouseApp({ children }: { children?: ReactNode }) {
                 {status.message}
               </p>
             ) : null}
+            {offer.showKey > 0 && <ChristmasPostOffer offer={offer} title="Cutting from cardstock, vinyl, or wood?"
+                body="Your free PDF is saved. Download this house as a true-size SVG for Cricut, Silhouette, or laser—or grab all 3 Christmas patterns and 28 stencils in one ZIP." packLabel="Christmas Pack: 3 patterns + 28 stencils (ZIP)"
+                svg={{ slug: "christmas-pattern-gingerbread-house", label: "Just this house as cut-ready SVG", download: () => saveFile("gingerbread-house-template.svg", houseSvg(size, material, openings), "image/svg+xml") }} disabled={Boolean(problem)} />}
             <p className="grid-note">
               Print at 100% (Actual Size), not &quot;Fit to page&quot;. Every piece is cut twice: lay the paper on the rolled dough and cut around it with a
               sharp knife.

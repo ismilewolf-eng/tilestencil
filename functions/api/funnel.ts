@@ -1,4 +1,4 @@
-import { cleanFunnelRoute, funnelKey, isAllowedFunnelOrigin, isFunnelEvent, utcDateString } from "../../lib/funnel";
+import { cleanFunnelRoute, funnelKey, isAllowedFunnelOrigin, isFunnelDevice, isFunnelEvent, utcDateString } from "../../lib/funnel";
 
 type KV = {
   get: (key: string) => Promise<string | null>;
@@ -21,15 +21,15 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
     return Response.json({ ok: false }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 
-  let body: { event?: unknown; route?: unknown };
+  let body: { event?: unknown; route?: unknown; device?: unknown };
   try {
     const raw = await request.text();
-    body = (raw ? JSON.parse(raw) : {}) as { event?: unknown; route?: unknown };
+    body = (raw ? JSON.parse(raw) : {}) as { event?: unknown; route?: unknown; device?: unknown };
   } catch {
     return Response.json({ ok: false, reason: "invalid" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
 
-  if (!isFunnelEvent(body.event)) {
+  if (!isFunnelEvent(body?.event)) {
     return Response.json({ ok: false, reason: "invalid_event" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
   const route = cleanFunnelRoute(body.route);
@@ -37,7 +37,10 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
     return Response.json({ ok: false, reason: "invalid_route" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
 
-  const key = funnelKey(utcDateString(), route, body.event);
+  if (body.device !== undefined && !isFunnelDevice(body.device)) {
+    return Response.json({ ok: false, reason: "invalid_device" }, { status: 400, headers: { "cache-control": "no-store" } });
+  }
+  const key = funnelKey(utcDateString(), route, body.event, body.device);
   const currentRaw = await env.REQUESTS.get(key);
   const current = currentRaw ? Number.parseInt(currentRaw, 10) : 0;
   const next = Number.isFinite(current) && current > 0 ? current + 1 : 1;

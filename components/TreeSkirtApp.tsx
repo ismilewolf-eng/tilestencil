@@ -1,5 +1,7 @@
 "use client";
 
+import { ChristmasPostOffer } from "@/components/ChristmasPostOffer";
+import { usePostExportOffer } from "@/components/PostExportOffer";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -123,6 +125,7 @@ export function TreeSkirtApp({ children }: { children?: ReactNode }) {
   const [unit, setUnit] = useState<Unit>("in");
   const [custom, setCustom] = useState({ diameter: "48", hole: "5" });
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
@@ -157,6 +160,7 @@ export function TreeSkirtApp({ children }: { children?: ReactNode }) {
     try {
       const { exportSkirtPatternPdf } = await import("@/lib/treeskirt-pdf");
       const count = await exportSkirtPatternPdf({ spec, unit, paperSize });
+      offer.show();
       setStatus({ kind: "success", message: `Downloaded: ${count} sheets. Print at 100% (Actual Size) and check the 1 in square before cutting fabric.` });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made in this browser. Reload the page and try again, or try another browser." });
@@ -405,6 +409,9 @@ export function TreeSkirtApp({ children }: { children?: ReactNode }) {
                 {status.message}
               </p>
             ) : null}
+            {offer.showKey > 0 && <ChristmasPostOffer offer={offer} title="Making matching Christmas stockings or decor too?"
+                body="Your free tree skirt PDF is saved. Unlock the Christmas Pack: stocking pattern (SVG + one-sheet print-shop PDFs), gingerbread house & man SVGs, and 28 cut-ready stencils in one ZIP." packLabel="Get the Christmas Pack (ZIP)"
+                 />}
             <p className="grid-note">
               Print at 100% (Actual Size), not &quot;Fit to page&quot;. Trim each sheet on its corner marks, overlap the edges, and tape them in sheet
               order.

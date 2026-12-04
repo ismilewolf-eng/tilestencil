@@ -67,6 +67,13 @@ async function buildPackZip(designs: Design[], onProgress: (done: number) => voi
   return zipStore(files);
 }
 
+export async function downloadChristmasPackZip(onProgress?: (done: number, total: number) => void) {
+  const { CHRISTMAS, designFiles } = await import("@/lib/gallery");
+  const designs = CHRISTMAS.designs.map(design => ({ slug: design.slug, png: designFiles(design).png }));
+  const bytes = await buildPackZip(designs, done => onProgress?.(done, designs.length));
+  saveFile("tilestencil-christmas-svg-pack.zip", bytes as BlobPart, "application/zip");
+}
+
 export function PayDialog({
   title,
   config,
@@ -161,7 +168,8 @@ export function PatternSvgOffer({
     setPack(product === "pack" || pack);
     setDone(product === "pack" ? "pack" : "svg");
     dialog.current?.close();
-    download();
+    if (product === "pack") void downloadChristmasPackZip().catch(() => {}); // The persistent pack link also supports retry.
+    else download();
   }
 
   return (

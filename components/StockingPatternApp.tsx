@@ -1,5 +1,9 @@
 "use client";
 
+import { sheetFormat } from "@/lib/stocking-sheet";
+import { saveFile } from "@/lib/unlock";
+import { ChristmasPostOffer } from "@/components/ChristmasPostOffer";
+import { usePostExportOffer } from "@/components/PostExportOffer";
 import type { ReactNode } from "react";
 import { UpdatedNote } from "@/components/UpdatedNote";
 import { useMemo, useState } from "react";
@@ -33,6 +37,8 @@ const PAPERS: Array<{ value: PaperSize; label: string }> = [
 export function StockingPatternApp({ children }: { children?: ReactNode }) {
   const [size, setSize] = useState<StockingSize>("medium");
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
+  const [lastPattern, setLastPattern] = useState(false);
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +55,8 @@ export function StockingPatternApp({ children }: { children?: ReactNode }) {
     try {
       const { exportStockingPatternPdf } = await import("@/lib/stocking-pdf");
       const count = await exportStockingPatternPdf({ size, paperSize });
+      setLastPattern(true);
+      offer.show();
       setStatus({ kind: "success", message: `Downloaded: ${count} sheets. Print at 100% (Actual Size), then check the 1 in square before cutting.` });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made in this browser. Reload the page and try again, or try another browser." });
@@ -63,6 +71,8 @@ export function StockingPatternApp({ children }: { children?: ReactNode }) {
     try {
       const { exportStockingOutlinePdf } = await import("@/lib/stocking-pdf");
       await exportStockingOutlinePdf({ paperSize });
+      setLastPattern(false);
+      offer.show();
       setStatus({ kind: "success", message: `Downloaded: the outline on one ${paperLabel} page, ready to colour or cut from card.` });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made in this browser. Reload the page and try again, or try another browser." });
@@ -221,6 +231,13 @@ export function StockingPatternApp({ children }: { children?: ReactNode }) {
                 {status.message}
               </p>
             ) : null}
+            {offer.showKey > 0 && <ChristmasPostOffer offer={offer} title={lastPattern && sheets > 1 ? `Skip taping ${sheets} sheets together` : "Cut it clean on Cricut, Silhouette, or at a print shop"}
+                body="Your free PDF is saved. Want one-sheet copy-shop PDFs (no taping) plus cut-ready SVGs for the stocking, gingerbread house, gingerbread man, and 28 Christmas stencils?" packLabel="Get the Christmas Pack (3 patterns + 28 stencils + print-shop PDFs)"
+                svg={{ slug: "christmas-pattern-stocking", label: "Just this stocking as cut-ready SVG", download: () => saveFile(`christmas-stocking-${size}.svg`, stockingSvg(size), "image/svg+xml") }}
+                sheet={lastPattern && sheets > 1 ? { slug: "christmas-sheet-stocking",
+                  label: `Just this one-sheet ${sheetFormat(size, paperSize).label} print-shop PDF`,
+                  download: async () => (await import("@/lib/stocking-pdf")).exportStockingSheetPdf({ size, paperSize }),
+                } : undefined} />}
             <p className="grid-note">
               Print at 100% (Actual Size), not &quot;Fit to page&quot;. Trim each sheet on its corner marks, overlap the edges, and tape them in sheet
               order.

@@ -5,6 +5,8 @@ import { PayDialog, paymentConfigOnce } from "@/components/ChristmasPack";
 import type { SvgPaymentConfig } from "@/components/SvgPaywall";
 import { grantTimed, hasTimed } from "@/lib/unlock";
 
+import { PostExportOffer } from "@/components/PostExportOffer";
+
 export interface ListAccess {
   /** Payment settings are known. */
   ready: boolean;
@@ -45,6 +47,7 @@ export function FullListOffer({
   free,
   noun,
   onPaid,
+  offer,
 }: {
   access: ListAccess;
   total: number;
@@ -52,11 +55,23 @@ export function FullListOffer({
   /** "labels" or "tickets". */
   noun: string;
   onPaid: () => void;
+  offer?: { showKey: number; dismiss: () => void };
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   if (!access.ready || access.unlimited || access.price === null || total <= free) return null;
+  function openCheckout() {
+    setOpen(true);
+    dialog.current?.showModal();
+  }
+  const count = total.toLocaleString("en-US");
   return (
+    <>
+      {offer && <PostExportOffer showKey={offer.showKey} onDismiss={offer.dismiss}
+        kicker="FREE SAMPLE DOWNLOADED" title={`First ${free} ${noun} saved — unlock all ${count} in one PDF`}
+        body="One payment unlocks unlimited exports in this browser for 7 days, so you can fix typos or update your list and reprint anytime."
+        primary={{ label: `Download all ${count} ${noun}`, price: `$${access.price}`, onClick: openCheckout }}
+        note="One-time payment · 7-day unlimited pass · 14-day refund guarantee" />}
     <div className="print-shop" role="region" aria-label={`All ${total} ${noun}`}>
       <p className="print-shop-title">
         Your list has {total.toLocaleString("en-US")} {noun}. The first {free} are free.
@@ -68,10 +83,7 @@ export function FullListOffer({
       <button
         className="secondary-button export-button"
         type="button"
-        onClick={() => {
-          setOpen(true);
-          dialog.current?.showModal();
-        }}
+        onClick={openCheckout}
       >
         <span>
           All {total.toLocaleString("en-US")} {noun}
@@ -95,5 +107,6 @@ export function FullListOffer({
         The free file has the first {free} {noun}. Paying unlocks the full list, any number of times, for 7 days in this browser.
       </PayDialog>
     </div>
+    </>
   );
 }

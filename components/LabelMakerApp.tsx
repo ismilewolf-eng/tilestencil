@@ -1,5 +1,6 @@
 "use client";
 
+import { usePostExportOffer } from "@/components/PostExportOffer";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -123,6 +124,7 @@ export function LabelMakerApp({ children }: { children?: ReactNode }) {
   const [skipText, setSkipText] = useState("0");
   const [offsetX, setOffsetX] = useState("0");
   const [offsetY, setOffsetY] = useState("0");
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
   const access = useListAccess("address-labels");
@@ -155,6 +157,7 @@ export function LabelMakerApp({ children }: { children?: ReactNode }) {
         offsetY: num(offsetY),
         outlines: mode === "test",
       });
+      if (mode === "labels" && limited) offer.show();
       if (mode !== "all") trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
@@ -364,7 +367,7 @@ export function LabelMakerApp({ children }: { children?: ReactNode }) {
                 {status.message}
               </p>
             ) : null}
-            <FullListOffer access={access} total={all.length} free={LABEL_FREE} noun="labels" onPaid={() => void download("all")} />
+            <FullListOffer offer={offer} access={access} total={all.length} free={LABEL_FREE} noun="labels" onPaid={() => void download("all")} />
             <p className="grid-note">
               Print at 100% (Actual Size), not &quot;Fit to page&quot;. Run the test page on plain paper first so you do not waste a label sheet.
             </p>

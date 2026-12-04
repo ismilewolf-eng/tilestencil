@@ -1,5 +1,6 @@
 "use client";
 
+import { usePostExportOffer } from "@/components/PostExportOffer";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import Link from "next/link";
@@ -95,6 +96,7 @@ export function RaffleTicketApp({ children }: { children?: ReactNode }) {
   const [countText, setCountText] = useState("200");
   const [stubFields, setStubFields] = useState<string[]>(["Name", "Phone"]);
   const [paper, setPaper] = useState<"letter" | "a4">("letter");
+  const offer = usePostExportOffer();
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
   const access = useListAccess("raffle-tickets");
@@ -115,6 +117,7 @@ export function RaffleTicketApp({ children }: { children?: ReactNode }) {
     try {
       const { exportTicketsPdf } = await import("@/lib/sheets-pdf");
       const made = await exportTicketsPdf(out, paper);
+      if (!all && limited) offer.show();
       if (!all) trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
@@ -293,7 +296,7 @@ export function RaffleTicketApp({ children }: { children?: ReactNode }) {
                 {status.message}
               </p>
             ) : null}
-            <FullListOffer access={access} total={spec.count} free={TICKET_FREE} noun="tickets" onPaid={() => void download(true)} />
+            <FullListOffer offer={offer} access={access} total={spec.count} free={TICKET_FREE} noun="tickets" onPaid={() => void download(true)} />
             <p className="grid-note">
               Print at 100% (Actual Size) on card stock or heavy paper. Stack the sheets and cut them together with a paper trimmer to save time.
             </p>

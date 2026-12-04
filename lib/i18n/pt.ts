@@ -1,5 +1,10 @@
 // Brazilian Portuguese UI text, keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const PT: Record<string, string> = {
+  "PDF DOWNLOADED": "PDF BAIXADO",
+  "Skip hand-cutting — get the cut-ready SVG": "Pule o corte manual: baixe o SVG pronto para corte",
+  "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.": "Seu PDF grátis foi salvo. Baixe este estêncil com pontes em SVG exato em milímetros para Cricut, Silhouette ou cortadora a laser.",
+  "Get cut-ready SVG": "Obter SVG pronto para corte",
+  "One-time · Re-export this image anytime · 14-day refund": "Pagamento único · Exporte esta imagem novamente quando quiser · Reembolso em 14 dias",
   " (Test mode: no real charge.)": " (Modo de teste: sem cobrança real.)",
   " · ${price}": " · US$ {price}",
   "(This option is in test mode: no real charge.)": "(Esta opção está em modo de teste: sem cobrança real.)",

@@ -1,7 +1,7 @@
 /**
  * Lightweight anonymous aggregate funnel counters.
  *
- * Only five allowlisted event names and normalized site paths are ever sent or stored,
+ * Only allowlisted event names and normalized site paths are ever sent or stored,
  * aggregated by UTC date (`fn:<YYYY-MM-DD>:<route>:<event>` -> integer count).
  * Never collects IPs, cookies, user IDs, filenames, images, dimensions, or user input.
  */
@@ -10,6 +10,7 @@ export const FUNNEL_ENDPOINT = "/api/funnel";
 
 export const FUNNEL_EVENTS = [
   "free_pdf_export",
+  "post_export_offer_shown",
   "paywall_open",
   "checkout_paypal_click",
   "checkout_waffo_click",
@@ -17,6 +18,20 @@ export const FUNNEL_EVENTS = [
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
+
+export const FUNNEL_DEVICES = ["mobile", "desktop"] as const;
+export type FunnelDevice = (typeof FUNNEL_DEVICES)[number];
+export type ParsedFunnelDevice = FunnelDevice | "legacy";
+
+export function isFunnelDevice(value: unknown): value is FunnelDevice {
+  return value === "mobile" || value === "desktop";
+}
+
+export function detectFunnelDevice(): FunnelDevice {
+  if (typeof window === "undefined") return "desktop";
+  const narrow = window.innerWidth > 0 && window.innerWidth <= 768;
+  return narrow || window.matchMedia?.("(pointer: coarse)").matches ? "mobile" : "desktop";
+}
 
 const EVENT_SET = new Set<string>(FUNNEL_EVENTS);
 const ALLOWED_HOSTS = new Set(["tilestencil.com", "www.tilestencil.com", "tilestencil.pages.dev", "localhost", "127.0.0.1"]);
@@ -44,24 +59,21 @@ export function utcDateString(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-export function funnelKey(date: string, route: string, event: FunnelEvent): string {
-  return `fn:${date}:${route}:${event}`;
+export function funnelKey(date: string, route: string, event: FunnelEvent, device?: FunnelDevice): string {
+  return `fn:${date}:${route}:${event}${device ? `:${device}` : ""}`;
 }
 
-export function parseFunnelKey(key: string): { date: string; route: string; event: FunnelEvent } | null {
+export function parseFunnelKey(key: string): { date: string; route: string; event: FunnelEvent; device: ParsedFunnelDevice } | null {
   if (!key.startsWith("fn:")) return null;
-  const rest = key.slice(3);
-  const firstColon = rest.indexOf(":");
-  const lastColon = rest.lastIndexOf(":");
-  if (firstColon <= 0 || lastColon <= firstColon) return null;
-  const date = rest.slice(0, firstColon);
-  const route = rest.slice(firstColon + 1, lastColon);
-  const event = rest.slice(lastColon + 1);
+  const parts = key.slice(3).split(":");
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  const [date, route, event, device] = parts;
+  if (device !== undefined && !isFunnelDevice(device)) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   if (!isFunnelEvent(event)) return null;
   const clean = cleanFunnelRoute(route);
   if (!clean || clean !== route) return null;
-  return { date, route, event };
+  return { date, route, event, device: device ?? "legacy" };
 }
 
 export function isAllowedFunnelOrigin(origin: string | null): boolean {
@@ -79,12 +91,12 @@ export function isAllowedFunnelOrigin(origin: string | null): boolean {
  * Uses navigator.sendBeacon with fetch(..., { keepalive: true }) fallback and fails silently
  * so exports and checkout are never delayed or blocked.
  */
-export function trackFunnelEvent(event: FunnelEvent, route?: string): void {
+export function trackFunnelEvent(event: FunnelEvent, route?: string, device?: FunnelDevice): void {
   if (typeof window === "undefined") return;
   try {
     const path = cleanFunnelRoute(route ?? window.location.pathname);
     if (!path) return;
-    const payload = JSON.stringify({ event, route: path });
+    const payload = JSON.stringify({ event, route: path, device: device ?? detectFunnelDevice() });
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
       const blob = new Blob([payload], { type: "application/json" });
       if (navigator.sendBeacon(FUNNEL_ENDPOINT, blob)) return;

@@ -1,5 +1,10 @@
 // Latin American Spanish UI text (tú, reads naturally in Mexico), keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const ES: Record<string, string> = {
+  "PDF DOWNLOADED": "PDF DESCARGADO",
+  "Skip hand-cutting — get the cut-ready SVG": "Ahorra el corte manual: lleva el SVG listo para cortar",
+  "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.": "Tu PDF gratis ya se guardó. Descarga este stencil con puentes en SVG exacto en milímetros para Cricut, Silhouette o cortadora láser.",
+  "Get cut-ready SVG": "Obtener SVG listo para cortar",
+  "One-time · Re-export this image anytime · 14-day refund": "Pago único · Vuelve a exportar esta imagen cuando quieras · Reembolso 14 días",
   " (Test mode: no real charge.)": " (Modo de prueba: sin cargo real.)",
   " · ${price}": " · US${price}",
   "(This option is in test mode: no real charge.)": "(Esta opción está en modo de prueba: sin cargo real.)",

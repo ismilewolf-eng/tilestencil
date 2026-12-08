@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { localizedPath } from "@/lib/locale";
+import { matchExistingTemplates } from "@/lib/request-suggestions";
 import { useState } from "react";
 import { REQUEST_MAX } from "@/lib/request-box";
 
@@ -10,6 +13,8 @@ export function PatternRequest() {
   const [text, setText] = useState("");
   const [trap, setTrap] = useState("");
   const [state, setState] = useState<State>("idle");
+
+  const suggestions = matchExistingTemplates(text, text ? window.location.pathname : undefined);
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
@@ -56,6 +61,14 @@ export function PatternRequest() {
             {state === "sending" ? "Sending…" : "Send"}
           </button>
         </div>
+        {suggestions.length > 0 && (
+          <div className="request-box-match" role="status">
+            <span>{suggestions.length === 1 ? "We already have this free template:" : "We already have these free templates:"}</span>
+            {suggestions.map((item) => (
+              <Link key={item.route} href={localizedPath("en", item.route)}>{item.label}</Link>
+            ))}
+          </div>
+        )}
         {state === "error" ? (
           <p className="request-box-error" role="alert">
             That did not send. Please try again in a moment.

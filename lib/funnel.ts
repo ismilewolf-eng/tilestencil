@@ -19,6 +19,13 @@ export const FUNNEL_EVENTS = [
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
+export const FUNNEL_PRODUCTS = ["svg", "pack", "sheet", "list"] as const;
+export type FunnelProduct = (typeof FUNNEL_PRODUCTS)[number];
+
+export function isFunnelProduct(value: unknown): value is FunnelProduct {
+  return FUNNEL_PRODUCTS.some(product => product === value);
+}
+
 export const FUNNEL_DEVICES = ["mobile", "desktop"] as const;
 export type FunnelDevice = (typeof FUNNEL_DEVICES)[number];
 export type ParsedFunnelDevice = FunnelDevice | "legacy";
@@ -59,21 +66,22 @@ export function utcDateString(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
-export function funnelKey(date: string, route: string, event: FunnelEvent, device?: FunnelDevice): string {
-  return `fn:${date}:${route}:${event}${device ? `:${device}` : ""}`;
+export function funnelKey(date: string, route: string, event: FunnelEvent, device?: FunnelDevice, product?: FunnelProduct): string {
+  return `fn:${date}:${route}:${event}${device ? `:${device}` : ""}${device && product ? `:${product}` : ""}`;
 }
 
-export function parseFunnelKey(key: string): { date: string; route: string; event: FunnelEvent; device: ParsedFunnelDevice } | null {
+export function parseFunnelKey(key: string): { date: string; route: string; event: FunnelEvent; device: ParsedFunnelDevice; product: FunnelProduct | null } | null {
   if (!key.startsWith("fn:")) return null;
   const parts = key.slice(3).split(":");
-  if (parts.length !== 3 && parts.length !== 4) return null;
-  const [date, route, event, device] = parts;
+  if (parts.length < 3 || parts.length > 5) return null;
+  const [date, route, event, device, product] = parts;
+  if (product !== undefined && !isFunnelProduct(product)) return null;
   if (device !== undefined && !isFunnelDevice(device)) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   if (!isFunnelEvent(event)) return null;
   const clean = cleanFunnelRoute(route);
   if (!clean || clean !== route) return null;
-  return { date, route, event, device: device ?? "legacy" };
+  return { date, route, event, device: device ?? "legacy", product: product ?? null };
 }
 
 export function isAllowedFunnelOrigin(origin: string | null): boolean {
@@ -88,19 +96,15 @@ export function isAllowedFunnelOrigin(origin: string | null): boolean {
 
 /**
  * Browser-only fire-and-forget anonymous counter ping.
- * Uses navigator.sendBeacon with fetch(..., { keepalive: true }) fallback and fails silently
+ * Uses credential-free keepalive fetch and fails silently
  * so exports and checkout are never delayed or blocked.
  */
-export function trackFunnelEvent(event: FunnelEvent, route?: string, device?: FunnelDevice): void {
+export function trackFunnelEvent(event: FunnelEvent, route?: string, device?: FunnelDevice, product?: FunnelProduct): void {
   if (typeof window === "undefined") return;
   try {
     const path = cleanFunnelRoute(route ?? window.location.pathname);
     if (!path) return;
-    const payload = JSON.stringify({ event, route: path, device: device ?? detectFunnelDevice() });
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      const blob = new Blob([payload], { type: "application/json" });
-      if (navigator.sendBeacon(FUNNEL_ENDPOINT, blob)) return;
-    }
+    const payload = JSON.stringify({ event, route: path, device: device ?? detectFunnelDevice(), product: isFunnelProduct(product) ? product : undefined });
     if (typeof fetch === "function") {
       void fetch(FUNNEL_ENDPOINT, {
         method: "POST",
@@ -108,6 +112,7 @@ export function trackFunnelEvent(event: FunnelEvent, route?: string, device?: Fu
         body: payload,
         keepalive: true,
         credentials: "omit",
+        referrerPolicy: "no-referrer",
       }).catch(() => {});
     }
   } catch {

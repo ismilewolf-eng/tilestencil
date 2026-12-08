@@ -7,7 +7,7 @@
  *   node scripts/funnel-report.mjs --days 7        # Last 7 UTC days
  *   node scripts/funnel-report.mjs --date 2026-11-28
  *   node scripts/funnel-report.mjs --route /christmas-stocking-pattern
- *   node scripts/funnel-report.mjs --json
+ *   node scripts/funnel-report.mjs --product pack --json
  */
 
 import { execFileSync } from "node:child_process";
@@ -15,11 +15,12 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const NAMESPACE_ID = process.env.TILESTENCIL_KV_ID || "9724b900c59d4c4e9d7eb610fee47115";
+const PRODUCTS = ["pack", "sheet", "svg", "list"];
 const EVENTS = ["free_pdf_export", "post_export_offer_shown", "paywall_open", "checkout_paypal_click", "checkout_waffo_click", "unlock_complete"];
 const WRANGLER_BIN = resolve(process.cwd(), "node_modules/wrangler/bin/wrangler.js");
 
 function parseArgs(argv) {
-  const opts = { days: 14, date: null, route: null, device: "all", json: false };
+  const opts = { days: 14, date: null, route: null, device: "all", product: "all", json: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--json") opts.json = true;
@@ -27,6 +28,10 @@ function parseArgs(argv) {
     else if (arg === "--device") {
       opts.device = argv[++i];
       if (!["all", "mobile", "desktop", "legacy"].includes(opts.device)) throw new Error("Expected --device mobile|desktop|legacy|all");
+    }
+    else if (arg === "--product") {
+      opts.product = argv[++i];
+      if (!["all", ...PRODUCTS].includes(opts.product)) throw new Error("Expected --product pack|sheet|svg|list|all");
     }
     else if (arg === "--date" && argv[i + 1]) opts.date = argv[++i];
     else if (arg === "--route" && argv[i + 1]) opts.route = argv[++i].toLowerCase().replace(/\/+$/, "") || "/";
@@ -51,11 +56,13 @@ function runWrangler(args) {
 function parseKey(key) {
   if (!key.startsWith("fn:")) return null;
   const parts = key.slice(3).split(":");
-  if (parts.length !== 3 && parts.length !== 4) return null;
-  const [date, route, event, device] = parts;
+  if (parts.length < 3 || parts.length > 5) return null;
+  const [date, route, event, device, product] = parts;
+  if (product !== undefined && !PRODUCTS.includes(product)) return null;
   if (device !== undefined && !["mobile", "desktop"].includes(device)) return null;
+  if (route.length > 80 || !/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/.test(route)) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !EVENTS.includes(event)) return null;
-  return { date, route, event, device: device ?? "legacy" };
+  return { date, route, event, device: device ?? "legacy", product: product ?? "untagged" };
 }
 
 function pct(num, den) {
@@ -109,12 +116,17 @@ function main() {
   const byDate = new Map();
   /** @type {Map<string, ReturnType<typeof emptyRow>>} */
   const byDevice = new Map(["desktop", "mobile"].filter(d => opts.device === "all" || d === opts.device).map(d => [d, emptyRow()]));
+  const byProduct = Object.fromEntries([...PRODUCTS, "untagged"]
+    .filter(product => opts.product === "all" || product === opts.product)
+    .map(product => [product, emptyRow()]));
+  const byRouteProduct = {};
   const byRoute = new Map();
   const total = emptyRow();
 
   for (const entry of entries) {
     const parsed = parseKey(entry.name);
     if (!parsed || (opts.device !== "all" && parsed.device !== opts.device)) continue;
+    if (opts.product !== "all" && opts.product !== parsed.product) continue;
     if (opts.date && parsed.date !== opts.date) continue;
     if (cutoff && parsed.date < cutoff) continue;
     if (opts.route && parsed.route !== opts.route) continue;
@@ -134,6 +146,10 @@ function main() {
     byRoute.get(parsed.route)[parsed.event] += count;
     if (!byDevice.has(parsed.device)) byDevice.set(parsed.device, emptyRow());
     byDevice.get(parsed.device)[parsed.event] += count;
+    byProduct[parsed.product][parsed.event] += count;
+    const products = byRouteProduct[parsed.route] ??= {};
+    const row = products[parsed.product] ??= emptyRow();
+    row[parsed.event] += count;
     total[parsed.event] += count;
   }
 
@@ -144,7 +160,7 @@ function main() {
         .map(([d, m]) => [d, Object.fromEntries([...m.entries()].sort(([a], [b]) => a.localeCompare(b)))]),
     );
     const routes = Object.fromEntries([...byRoute.entries()].sort(([a], [b]) => a.localeCompare(b)));
-    console.log(JSON.stringify({ range: opts.date || `last_${opts.days}_days`, total, byDevice: Object.fromEntries(byDevice), byRoute: routes, byDate: dates }, null, 2));
+    console.log(JSON.stringify({ range: opts.date || `last_${opts.days}_days`, total, byDevice: Object.fromEntries(byDevice), byRoute: routes, byDate: dates, byProduct, byRouteProduct }, null, 2));
     return;
   }
 
@@ -181,6 +197,32 @@ function main() {
   }
   console.log(divider);
   console.log(formatLine("TOTAL", total));
+
+  const paidHeader = ["Paywall", "PayPal", "Waffo", "Unlock", "Chk/PW", "Unl/Chk"];
+  function paidLine(label, values) {
+    console.log(label.padEnd(42), ...values.map(value => String(value).padStart(8)));
+  }
+  function paidValues(row) {
+    const checkout = row.checkout_paypal_click + row.checkout_waffo_click;
+    return [row.paywall_open, row.checkout_paypal_click, row.checkout_waffo_click, row.unlock_complete,
+      pct(checkout, row.paywall_open), pct(row.unlock_complete, checkout)];
+  }
+
+  console.log("\n=== Totals by Product (Paywall -> Unlock) ===");
+  paidLine("Product", paidHeader);
+  for (const [product, row] of Object.entries(byProduct)) paidLine(product, paidValues(row));
+
+  if (total.paywall_open || total.checkout_paypal_click || total.checkout_waffo_click || total.unlock_complete) {
+    console.log("\n=== Totals by Route and Product ===");
+    paidLine("Route / Product", paidHeader);
+    for (const [route, products] of Object.entries(byRouteProduct).sort()) {
+      for (const [product, row] of Object.entries(products)) {
+        if (row.paywall_open || row.checkout_paypal_click || row.checkout_waffo_click || row.unlock_complete) {
+          paidLine(route + " / " + product, paidValues(row));
+        }
+      }
+    }
+  }
 
   console.log("\n=== Daily Breakdown (UTC) ===");
   for (const [date, routeMap] of [...byDate.entries()].sort(([a], [b]) => b.localeCompare(a))) {

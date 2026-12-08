@@ -97,7 +97,7 @@ export function SvgPaywall({
   useEffect(() => {
     if (!trackedOpen.current) {
       trackedOpen.current = true;
-      trackFunnelEvent("paywall_open");
+      trackFunnelEvent("paywall_open", undefined, undefined, product);
     }
     let cancelled = false;
     let buttons: { close?: () => void } | null = null;
@@ -109,7 +109,7 @@ export function SvgPaywall({
             ? { layout: "vertical", shape: "rect", color: "gold", label: "paypal", height: 45 }
             : { layout: "vertical", shape: "rect", label: "pay", height: 44 },
           createOrder: async () => {
-            trackFunnelEvent("checkout_paypal_click");
+            trackFunnelEvent("checkout_paypal_click", undefined, undefined, product);
             const response = await fetch("/api/svg/order", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -127,7 +127,7 @@ export function SvgPaywall({
             });
             const result = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; product?: Product };
             if (result.ok) {
-              trackFunnelEvent("unlock_complete");
+              trackFunnelEvent("unlock_complete", undefined, undefined, result.product ?? product);
               onPaid(orderID, result.product ?? "svg");
             }
             else setMessage(t("付款没有确认成功，没有扣款请重试；已扣款请发邮件联系我们。", "The payment could not be confirmed. If you were charged, email us and we will sort it out."));
@@ -260,7 +260,7 @@ function useWaffoCheckout(locale: Locale, onPaid: (orderId: string, product: Pro
       });
       const result = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; product?: Product };
       if (result.ok) {
-        trackFunnelEvent("unlock_complete");
+        trackFunnelEvent("unlock_complete", undefined, undefined, result.product ?? product);
         setState({ kind: "idle" });
         paidRef.current(ref, result.product ?? "svg");
         return true;
@@ -298,7 +298,7 @@ function useWaffoCheckout(locale: Locale, onPaid: (orderId: string, product: Pro
   }, [waitingRef]);
 
   async function start() {
-    trackFunnelEvent("checkout_waffo_click");
+    trackFunnelEvent("checkout_waffo_click", undefined, undefined, product);
     // Open the tab inside the click so pop-up blockers allow it, then point it at the checkout.
     const tab = window.open("", "_blank");
     setState({ kind: "starting" });

@@ -3,6 +3,8 @@ import { onRequestPost } from "@/functions/api/funnel";
 import {
   cleanFunnelRoute,
   FUNNEL_EVENTS,
+  FUNNEL_PRODUCTS,
+  isFunnelProduct,
   detectFunnelDevice,
   funnelKey,
   isAllowedFunnelOrigin,
@@ -68,6 +70,7 @@ describe("anonymous funnel helpers", () => {
       route: "/es/block-posters-gratis",
       event: "free_pdf_export",
       device: "legacy",
+      product: null,
     });
     expect(parseFunnelKey("req:2026-11-28T00:00:00Z:abcd")).toBeNull();
     expect(parseFunnelKey("fn:2026-11-28:/bad:unknown_event")).toBeNull();
@@ -90,7 +93,7 @@ describe("POST /api/funnel", () => {
     const r1 = await onRequestPost({
       env: { REQUESTS: kv },
       request: post(
-        { event: "paywall_open", route: "/christmas-stocking-pattern/?foo=1", ip: "1.2.3.4", filename: "secret.png" },
+        { event: "paywall_open", route: "/christmas-stocking-pattern/?foo=1" },
         { "content-type": "text/plain", origin: "https://tilestencil.com" },
       ),
     });
@@ -123,7 +126,7 @@ describe("POST /api/funnel", () => {
 });
 
 describe("client trackFunnelEvent", () => {
-  it("uses navigator.sendBeacon when available and falls back to keepalive fetch", () => {
+  it("sends only allowlisted fields using credential-free keepalive fetch", () => {
     const sendBeacon = vi.fn((_url: string, _data?: BodyInit | null) => true);
     const fetchSpy = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(new Response(null, { status: 200 })));
     vi.stubGlobal("window", { location: { pathname: "/es/block-posters-gratis/" } });
@@ -131,19 +134,16 @@ describe("client trackFunnelEvent", () => {
     vi.stubGlobal("fetch", fetchSpy);
 
     trackFunnelEvent("free_pdf_export");
-    expect(sendBeacon).toHaveBeenCalledTimes(1);
-    expect(sendBeacon.mock.calls[0][0]).toBe("/api/funnel");
-    expect(fetchSpy).not.toHaveBeenCalled();
-
-    sendBeacon.mockReturnValueOnce(false);
-    trackFunnelEvent("unlock_complete", "/free-stencils/christmas");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(sendBeacon).not.toHaveBeenCalled();
+    trackFunnelEvent("unlock_complete", "/free-stencils/christmas", undefined, "pack");
     expect(fetchSpy).toHaveBeenCalledWith(
       "/api/funnel",
       expect.objectContaining({
         method: "POST",
         keepalive: true,
         credentials: "omit",
-        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas", device: "desktop" }),
+        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas", device: "desktop", product: "pack" }),
       }),
     );
   });
@@ -174,9 +174,33 @@ it.each(["mobile", "desktop", "tablet", "Mozilla/5.0", "legacy"])("validates and
   if (device === "mobile" || device === "desktop") {
     expect(response.status).toBe(200);
     const key = [...store.keys()][0];
-    expect(parseFunnelKey(key)).toEqual({ date: utcDateString(), route: "/", event, device });
+    expect(parseFunnelKey(key)).toEqual({ date: utcDateString(), route: "/", event, device, product: null });
   } else {
     expect(response.status).toBe(400);
     expect(store.size).toBe(0);
   }
+});
+
+it.each(FUNNEL_PRODUCTS)("writes and reads tagged %s counts", async product => {
+  const { store, kv } = fakeKv();
+  const event = "paywall_open";
+  const device = "desktop";
+  const request = post({ event, route: "/", device, product });
+  expect(isFunnelProduct(product)).toBe(true);
+  expect((await onRequestPost({ env: { REQUESTS: kv }, request })).status).toBe(200);
+  const date = utcDateString();
+  const key = funnelKey(date, "/", event, device, product);
+  expect(store.get(key)?.value).toBe("1");
+  expect(parseFunnelKey(key)).toEqual({ date, route: "/", event, device, product });
+  for (const suffix of [":mobile:bad", ":legacy:pack", ":desktop:", ":desktop:pack:extra"]) {
+    expect(parseFunnelKey(funnelKey(date, "/", event) + suffix)).toBeNull();
+  }
+});
+
+it.each([{ product: "bad", device: "mobile" }, { product: "pack" }, { product: "svg", device: "tablet" },
+  { filename: "private.png" }, { route: "/private-name" }])("rejects invalid fields without writing", async fields => {
+  const { store, kv } = fakeKv();
+  const request = post({ event: "paywall_open", route: "/", ...fields });
+  expect((await onRequestPost({ env: { REQUESTS: kv }, request })).status).toBe(400);
+  expect(store.size).toBe(0);
 });

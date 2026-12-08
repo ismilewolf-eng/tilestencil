@@ -1,4 +1,12 @@
-import { cleanFunnelRoute, funnelKey, isAllowedFunnelOrigin, isFunnelDevice, isFunnelEvent, utcDateString } from "../../lib/funnel";
+import { cleanFunnelRoute, funnelKey, isAllowedFunnelOrigin, isFunnelDevice, isFunnelEvent, isFunnelProduct, utcDateString } from "../../lib/funnel";
+
+import { hasPage, localizedPath, siteRoutes, type Locale } from "../../lib/locale";
+
+const locales: Locale[] = ["en", "zh-CN", "pt-BR", "es"];
+const allowedRoutes = new Set(siteRoutes.flatMap(route =>
+  locales.filter(locale => hasPage(locale, route)).map(locale => localizedPath(locale, route))
+));
+allowedRoutes.add("/self-test-a2-verify");
 
 type KV = {
   get: (key: string) => Promise<string | null>;
@@ -21,10 +29,11 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
     return Response.json({ ok: false }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 
-  let body: { event?: unknown; route?: unknown; device?: unknown };
+  type Payload = { event?: unknown; route?: unknown; device?: unknown; product?: unknown };
+  let body: Payload;
   try {
     const raw = await request.text();
-    body = (raw ? JSON.parse(raw) : {}) as { event?: unknown; route?: unknown; device?: unknown };
+    body = (raw ? JSON.parse(raw) : {}) as Payload;
   } catch {
     return Response.json({ ok: false, reason: "invalid" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
@@ -33,14 +42,20 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
     return Response.json({ ok: false, reason: "invalid_event" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
   const route = cleanFunnelRoute(body.route);
-  if (!route) {
+  if (!route || !allowedRoutes.has(route)) {
     return Response.json({ ok: false, reason: "invalid_route" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
 
   if (body.device !== undefined && !isFunnelDevice(body.device)) {
     return Response.json({ ok: false, reason: "invalid_device" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
-  const key = funnelKey(utcDateString(), route, body.event, body.device);
+  if (Object.keys(body).some(field => !["event", "route", "device", "product"].includes(field))) {
+    return Response.json({ ok: false, reason: "invalid_field" }, { status: 400 });
+  }
+  if (body.product !== undefined && (!isFunnelProduct(body.product) || !isFunnelDevice(body.device))) {
+    return Response.json({ ok: false, reason: "invalid_product" }, { status: 400 });
+  }
+  const key = funnelKey(utcDateString(), route, body.event, body.device, body.product);
   const currentRaw = await env.REQUESTS.get(key);
   const current = currentRaw ? Number.parseInt(currentRaw, 10) : 0;
   const next = Number.isFinite(current) && current > 0 ? current + 1 : 1;

@@ -198,13 +198,13 @@ function main() {
   console.log(divider);
   console.log(formatLine("TOTAL", total));
 
-  const paidHeader = ["Paywall", "PayPal", "Waffo", "Unlock", "Chk/PW", "Unl/Chk"];
+  const paidHeader = ["Offer", "PW/Off", "Paywall", "PayPal", "Waffo", "Unlock", "Chk/PW", "Unl/Chk"];
   function paidLine(label, values) {
     console.log(label.padEnd(42), ...values.map(value => String(value).padStart(8)));
   }
   function paidValues(row) {
     const checkout = row.checkout_paypal_click + row.checkout_waffo_click;
-    return [row.paywall_open, row.checkout_paypal_click, row.checkout_waffo_click, row.unlock_complete,
+    return [row.post_export_offer_shown, pct(row.paywall_open, row.post_export_offer_shown), row.paywall_open, row.checkout_paypal_click, row.checkout_waffo_click, row.unlock_complete,
       pct(checkout, row.paywall_open), pct(row.unlock_complete, checkout)];
   }
 
@@ -212,12 +212,12 @@ function main() {
   paidLine("Product", paidHeader);
   for (const [product, row] of Object.entries(byProduct)) paidLine(product, paidValues(row));
 
-  if (total.paywall_open || total.checkout_paypal_click || total.checkout_waffo_click || total.unlock_complete) {
+  if (total.post_export_offer_shown || total.paywall_open || total.checkout_paypal_click || total.checkout_waffo_click || total.unlock_complete) {
     console.log("\n=== Totals by Route and Product ===");
     paidLine("Route / Product", paidHeader);
     for (const [route, products] of Object.entries(byRouteProduct).sort()) {
       for (const [product, row] of Object.entries(products)) {
-        if (row.paywall_open || row.checkout_paypal_click || row.checkout_waffo_click || row.unlock_complete) {
+        if (row.post_export_offer_shown || row.paywall_open || row.checkout_paypal_click || row.checkout_waffo_click || row.unlock_complete) {
           paidLine(route + " / " + product, paidValues(row));
         }
       }

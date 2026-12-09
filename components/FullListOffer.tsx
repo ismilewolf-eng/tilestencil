@@ -67,7 +67,7 @@ export function FullListOffer({
   const count = total.toLocaleString("en-US");
   return (
     <>
-      {offer && <PostExportOffer showKey={offer.showKey} onDismiss={offer.dismiss}
+      {offer && <PostExportOffer product="list" showKey={offer.showKey} onDismiss={offer.dismiss}
         kicker="FREE SAMPLE DOWNLOADED" title={`First ${free} ${noun} saved — unlock all ${count} in one PDF`}
         body="One payment unlocks unlimited exports in this browser for 7 days, so you can fix typos or update your list and reprint anytime."
         primary={{ label: `Download all ${count} ${noun}`, price: `$${access.price}`, onClick: openCheckout }}

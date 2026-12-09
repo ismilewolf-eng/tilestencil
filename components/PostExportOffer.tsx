@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { trackFunnelEvent } from "@/lib/funnel";
+import { type FunnelProduct, trackFunnelEvent } from "@/lib/funnel";
 
 export interface PostExportAction {
   label: string;
@@ -13,6 +13,7 @@ export interface PostExportAction {
 export interface PostExportOfferProps {
   /** 每次免费 PDF 成功导出递增的序号，用于去重上报 post_export_offer_shown 并平滑滚动到视野内 */
   showKey: number;
+  product?: FunnelProduct;
   kicker: string;
   title: string;
   body: string;
@@ -33,17 +34,17 @@ export function usePostExportOffer() {
   };
 }
 
-export function PostExportOffer({ showKey, kicker, title, body, primary, secondary, note, dismissLabel = "Close", onDismiss }: PostExportOfferProps) {
+export function PostExportOffer({ showKey, product, kicker, title, body, primary, secondary, note, dismissLabel = "Close", onDismiss }: PostExportOfferProps) {
   const card = useRef<HTMLElement>(null);
   const lastTrackedKey = useRef(0);
   useEffect(() => {
     if (showKey <= 0 || lastTrackedKey.current === showKey) return;
     lastTrackedKey.current = showKey;
-    trackFunnelEvent("post_export_offer_shown");
+    trackFunnelEvent("post_export_offer_shown", undefined, undefined, product);
     if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       card.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
-  }, [showKey]);
+  }, [showKey, product]);
   if (!showKey) return null;
   return (
     <aside className="post-offer" ref={card} aria-label={title}>

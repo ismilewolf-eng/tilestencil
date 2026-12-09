@@ -357,7 +357,7 @@ export function GingerbreadManApp({ children }: { children?: ReactNode }) {
               </p>
             ) : null}
             {offer.showKey > 0 && <ChristmasPostOffer offer={offer} title={oneSheet ? "Cutting multiples on a Cricut or laser?" : `Skip taping ${sheets} sheets — cut clean with SVG`}
-                body="Your free PDF is saved. Get this exact size as a cut-ready SVG, or unlock all 3 Christmas patterns and 28 stencils in one ZIP." packLabel="Christmas Pack: 3 patterns + 28 stencils (ZIP)"
+                body="Your free PDF is saved. Get this exact size as a cut-ready SVG, or unlock all 3 Christmas patterns and 28 stencils in one ZIP." packUpgradeLabel="Upgrade: all 3 Christmas patterns + 28 stencils (ZIP)" packLabel="Christmas Pack: 3 patterns + 28 stencils (ZIP)"
                 svg={{ slug: "christmas-pattern-gingerbread-man", label: "Just this template as cut-ready SVG", download: () => saveFile(variant === "girl" ? "gingerbread-girl-template.svg" : "gingerbread-man-template.svg", manSvg(heightMm, details, variant), "image/svg+xml") }} disabled={Boolean(problem)} />}
             <p className="grid-note">Print at 100% (Actual Size), not &quot;Fit to page&quot;. For big sizes, trim each sheet on its corner marks and tape them in order.</p>
             <p className="stocking-cricut">

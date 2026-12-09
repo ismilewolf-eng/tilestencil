@@ -232,7 +232,7 @@ export function StockingPatternApp({ children }: { children?: ReactNode }) {
               </p>
             ) : null}
             {offer.showKey > 0 && <ChristmasPostOffer offer={offer} title={lastPattern && sheets > 1 ? `Skip taping ${sheets} sheets together` : "Cut it clean on Cricut, Silhouette, or at a print shop"}
-                body="Your free PDF is saved. Want one-sheet copy-shop PDFs (no taping) plus cut-ready SVGs for the stocking, gingerbread house, gingerbread man, and 28 Christmas stencils?" packLabel="Get the Christmas Pack (3 patterns + 28 stencils + print-shop PDFs)"
+                body={lastPattern && sheets > 1 ? `Your free PDF is saved. Get this stocking on one ${sheetFormat(size, paperSize).label} sheet for a print shop — nothing to trim or tape. Making more? The Christmas Pack has every pattern, print-shop PDF and 28 stencils.` : "Your free PDF is saved. Get this stocking as a cut-ready SVG for Cricut or Silhouette. Making more? The Christmas Pack has every pattern, print-shop PDF and 28 stencils."} packUpgradeLabel="Upgrade: all 3 patterns + print-shop PDFs + 28 stencils (ZIP)" packLabel="Get the Christmas Pack (3 patterns + 28 stencils + print-shop PDFs)"
                 svg={{ slug: "christmas-pattern-stocking", label: "Just this stocking as cut-ready SVG", download: () => saveFile(`christmas-stocking-${size}.svg`, stockingSvg(size), "image/svg+xml") }}
                 sheet={lastPattern && sheets > 1 ? { slug: "christmas-sheet-stocking",
                   label: `Just this one-sheet ${sheetFormat(size, paperSize).label} print-shop PDF`,

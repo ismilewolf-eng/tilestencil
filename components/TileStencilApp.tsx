@@ -1140,7 +1140,7 @@ export function TileStencilApp({
                 </button>
               ) : null}
               {renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && unlockedImage !== image && offer.showKey > 0 && (
-                <PostExportOffer showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")}
+                <PostExportOffer product="svg" showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")}
                   kicker={t("PDF 已下载", "PDF DOWNLOADED")} title={t("不想手工刻纸？直接用刻字机 SVG", "Skip hand-cutting \u2014 get the cut-ready SVG")} body={t("免费 PDF 已保存。把这张已加好连接桥的模板导出为毫米级精准 SVG，直接导入 Cricut、Silhouette 或激光切割机。", "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.")} note={t("一次付款 · 本图改参数可反复导出 · 14 天退款保证", "One-time \u00b7 Re-export this image anytime \u00b7 14-day refund")}
                   primary={{ label: t("获取可切割 SVG", "Get cut-ready SVG"), price: `$${svgPayment.price}`, onClick: () => { offer.dismiss(); requestSvgExport(); } }} />
               )}

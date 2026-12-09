@@ -21,3 +21,7 @@ it.each(["", "photo-to-stencil", "free-stencils/halloween", "cricut-stencil-make
     const page = readFileSync(`app/(en)/${route ? route + "/" : ""}page.tsx`, "utf8");
     expect(page).not.toMatch(/post-offer|avery-53(?:95|66)/);
 });
+
+it("records the displayed product", () => {
+  expect(readFileSync("components/PostExportOffer.tsx", "utf8")).toContain('trackFunnelEvent("post_export_offer_shown", undefined, undefined, product)');
+});

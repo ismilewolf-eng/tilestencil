@@ -74,6 +74,7 @@ export function SvgPaywall({
   config,
   locale,
   product = "svg",
+  sheetScope = "pattern",
   onPaid,
   onClose,
 }: {
@@ -81,6 +82,7 @@ export function SvgPaywall({
   locale: Locale;
   /** "pack" sells the Christmas pack at config.pack.price; the server confirms what was actually paid for. */
   product?: Product;
+  sheetScope?: "pattern" | "image";
   onPaid: (orderId: string, product: Product) => void;
   onClose: () => void;
 }) {
@@ -161,6 +163,8 @@ export function SvgPaywall({
               "一次付款，这个工具 7 天内不限数量：改名单、改设置后可以反复下载。14 天内不满意可全额退款。",
               "One payment unlocks this tool for 7 days in this browser, with no limit: change the list or the settings and download again. 14-day money-back guarantee.",
             )
+          : sheet && sheetScope === "image"
+          ? t("一次付款，这张图在本标签页可按任意尺寸反复下载整张版 PDF。14 天内不满意可全额退款。", "One payment unlocks the one-sheet PDF of this image: change the size and download again as often as you like in this tab. 14-day money-back guarantee.")
           : sheet
           ? t(
               "一次付款，这个纸样的整张版三个尺寸都能下载。14 天内不满意可全额退款。",

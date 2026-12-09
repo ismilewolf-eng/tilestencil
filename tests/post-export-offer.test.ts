@@ -25,3 +25,9 @@ it.each(["", "photo-to-stencil", "free-stencils/halloween", "cricut-stencil-make
 it("records the displayed product", () => {
   expect(readFileSync("components/PostExportOffer.tsx", "utf8")).toContain('trackFunnelEvent("post_export_offer_shown", undefined, undefined, product)');
 });
+
+it("loads the sheet exporter on demand and labels the sheet offer impression", () => {
+  const source = readFileSync("components/TileStencilApp.tsx", "utf8");
+  expect(source).toContain('await import("@/lib/poster-sheet-pdf")');
+  expect(source).toContain('product="sheet"');
+});

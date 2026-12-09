@@ -1,5 +1,15 @@
 // Brazilian Portuguese UI text, keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const PT: Record<string, string> = {
+  "Rather not tape {n} pages together?": "Prefere não colar {n} folhas?",
+  "Your free PDF is saved. Get the whole image on one {sheet} sheet at the exact size you set. Take the PDF to a print shop, ask for 100% scale, and trim on the corner marks. Nothing to tape.": "Seu PDF grátis já foi baixado. Receba a imagem inteira em uma única folha {sheet}, no tamanho exato que você escolheu. Leve o PDF a uma gráfica, peça escala 100% e recorte nas marcas dos cantos. Nada para colar.",
+  "One-time · Re-download this image at any size in this tab · 14-day refund": "Pagamento único · Baixe de novo esta imagem em qualquer tamanho nesta aba · Reembolso em 14 dias",
+  "Get the one-sheet print-shop PDF": "PDF de folha única para gráfica",
+  "Making the one-sheet PDF…": "Criando o PDF de folha única…",
+  "Download the one-sheet print-shop PDF again": "Baixar de novo o PDF de folha única",
+  "Making the one-sheet print-shop PDF…": "Criando o PDF de folha única para gráfica…",
+  "Your one-sheet PDF is downloaded. Ask the print shop for 100% / Actual Size.": "Seu PDF de folha única foi baixado. Peça à gráfica escala 100% / tamanho real.",
+  "The one-sheet PDF could not be made. Reload the page and try again; you will not be charged twice.": "Não foi possível criar o PDF de folha única. Recarregue a página e tente de novo; você não será cobrado duas vezes.",
+  "One payment unlocks the one-sheet PDF of this image: change the size and download again as often as you like in this tab. 14-day money-back guarantee.": "Um único pagamento libera o PDF de folha única desta imagem: mude o tamanho e baixe de novo quantas vezes quiser nesta aba. Garantia de reembolso de 14 dias.",
   "Avery 5395 Name Badge Template": "Modelo de crachá Avery 5395",
   "Paste an attendee list to print 8-up adhesive name badges with optional check-in QR codes.": "Cole uma lista de participantes para imprimir 8 crachás adesivos por folha com QR code opcional.",
   "Make name badges →": "Fazer crachás →",

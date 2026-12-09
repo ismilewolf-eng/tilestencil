@@ -32,6 +32,8 @@ import {
   type ExportImage,
   type RenderMode,
 } from "@/lib/pdf-export";
+import { posterSheet, posterSheetSlug, shouldOfferPosterSheet } from "@/lib/poster-sheet";
+import { grantSingle, hasSingle } from "@/lib/unlock";
 import { trackFunnelEvent } from "@/lib/funnel";
 import { SAMPLE_PRESETS, type SamplePreset } from "@/lib/sample-presets";
 
@@ -471,6 +473,9 @@ export function TileStencilApp({
   const [stencilBuild, setStencilBuild] = useState<StencilBuild | null>(null);
   // null until the server says whether SVG export is paid; the button waits for it.
   const [svgPayment, setSvgPayment] = useState<SvgPaymentConfig | null>(null);
+  const [paywallProduct, setPaywallProduct] = useState<"svg" | "sheet">("svg");
+  const [sheetUnlockedImage, setSheetUnlockedImage] = useState<ExportImage | null>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   // One payment unlocks the current image (any threshold, size, or bridge setting).
   const [unlockedImage, setUnlockedImage] = useState<ExportImage | null>(null);
@@ -503,6 +508,12 @@ export function TileStencilApp({
       };
     }
   }, [heightInput, locale, marginInput, orientation, overlapInput, paperSize, unit, widthInput]);
+
+  const sheet = planResult.plan ? posterSheet(planResult.plan.targetWidthMm, planResult.plan.targetHeightMm, paperSize) : null;
+  const sheetOwned = image !== null && (sheetUnlockedImage === image || hasSingle(posterSheetSlug(image)));
+  const sheetOffer = svgPayment?.paid === true && Boolean(svgPayment.sheet) && image !== null && planResult.plan !== null
+    && shouldOfferPosterSheet({ mode: renderMode, tiles: planResult.plan.tiles.length, sheet }) && !sheetOwned;
+  const sheetLabel = sheet ? (sheet.standard ?? `${formatMeasurement(sheet.pageWidthMm, unit)} × ${formatMeasurement(sheet.pageHeightMm, unit)}`) : "";
 
   const paper = getPaperDimensions(paperSize, orientation);
 
@@ -691,6 +702,21 @@ export function TileStencilApp({
     setStatus(null);
   }
 
+  async function handleSheetExport() {
+    if (!image || !planResult.plan || !sheet || sheetBusy) return;
+    setSheetBusy(true);
+    setStatus({ kind: "progress", message: t("正在生成打印店整张版 PDF…", "Making the one-sheet print-shop PDF…") });
+    try {
+      const { exportPosterSheetPdf } = await import("@/lib/poster-sheet-pdf");
+      await exportPosterSheetPdf({ image, plan: planResult.plan, mode: renderMode, stencil: { threshold, invert }, paperSize });
+      setStatus({ kind: "success", message: t("整张版 PDF 已下载。请打印店按 100% 实际尺寸打印。", "Your one-sheet PDF is downloaded. Ask the print shop for 100% / Actual Size.") });
+    } catch {
+      setStatus({ kind: "error", message: t("整张版 PDF 生成失败。请刷新后重试，不会重复扣款。", "The one-sheet PDF could not be made. Reload the page and try again; you will not be charged twice.") });
+    } finally {
+      setSheetBusy(false);
+    }
+  }
+
   function requestSvgExport(): void {
     if (!svgPayment) return;
     if (svgPayment.paid === "unknown") {
@@ -701,6 +727,7 @@ export function TileStencilApp({
       return;
     }
     if (svgPayment.paid && unlockedImage !== image) {
+      setPaywallProduct("svg");
       setPaywallOpen(true);
       return;
     }
@@ -761,7 +788,7 @@ export function TileStencilApp({
           });
         },
       });
-      if (renderMode === "template" && stencilBuild && svgPayment?.paid === true && unlockedImage !== image) offer.show();
+      if ((renderMode === "template" && stencilBuild && svgPayment?.paid === true && unlockedImage !== image) || sheetOffer) offer.show();
       trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
@@ -1144,14 +1171,37 @@ export function TileStencilApp({
                   kicker={t("PDF 已下载", "PDF DOWNLOADED")} title={t("不想手工刻纸？直接用刻字机 SVG", "Skip hand-cutting \u2014 get the cut-ready SVG")} body={t("免费 PDF 已保存。把这张已加好连接桥的模板导出为毫米级精准 SVG，直接导入 Cricut、Silhouette 或激光切割机。", "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.")} note={t("一次付款 · 本图改参数可反复导出 · 14 天退款保证", "One-time \u00b7 Re-export this image anytime \u00b7 14-day refund")}
                   primary={{ label: t("获取可切割 SVG", "Get cut-ready SVG"), price: `$${svgPayment.price}`, onClick: () => { offer.dismiss(); requestSvgExport(); } }} />
               )}
+              {sheetOffer && sheet && offer.showKey > 0 && (
+                <PostExportOffer showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")} product="sheet"
+                  kicker={t("PDF 已下载", "PDF DOWNLOADED")}
+                  title={t("不想拼贴 {n} 张纸？", "Rather not tape {n} pages together?", { n: planResult.plan!.tiles.length })}
+                  body={t("免费 PDF 已保存。把整张图按你设定的实际尺寸放到一张 {sheet} 大纸上，拿去打印店说「按 100% 打印」，沿四角标记裁掉白边即可，无需拼贴。",
+                    "Your free PDF is saved. Get the whole image on one {sheet} sheet at the exact size you set. Take the PDF to a print shop, ask for 100% scale, and trim on the corner marks. Nothing to tape.",
+                    { sheet: sheetLabel })}
+                  note={t("一次付款 · 本图在此标签页可改尺寸重复下载 · 14 天退款保证", "One-time · Re-download this image at any size in this tab · 14-day refund")}
+                  primary={{ label: t("获取打印店整张版 PDF", "Get the one-sheet print-shop PDF"), price: `$${svgPayment!.paid === true ? svgPayment!.sheet!.price : ""}`,
+                    onClick: () => { offer.dismiss(); setPaywallProduct("sheet"); setPaywallOpen(true); } }} />
+              )}
+              {image && sheetOwned && renderMode !== "template" && sheet ? (
+                <button className="secondary-button export-button" type="button" onClick={() => void handleSheetExport()} disabled={sheetBusy}>
+                  {sheetBusy ? t("正在生成整张版 PDF…", "Making the one-sheet PDF…") : t("再次下载打印店整张版 PDF", "Download the one-sheet print-shop PDF again")}
+                </button>
+              ) : null}
               {paywallOpen && svgPayment?.paid === true ? (
                 <SvgPaywall
+                  product={paywallProduct} sheetScope="image"
                   config={svgPayment}
                   locale={locale}
                   onClose={() => setPaywallOpen(false)}
-                  onPaid={() => {
-                    setUnlockedImage(image);
+                  onPaid={(orderId, bought) => {
                     setPaywallOpen(false);
+                    if (bought === "sheet" && image) {
+                      grantSingle(posterSheetSlug(image), orderId);
+                      setSheetUnlockedImage(image);
+                      void handleSheetExport();
+                      return;
+                    }
+                    setUnlockedImage(image);
                     handleSvgExport();
                   }}
                 />

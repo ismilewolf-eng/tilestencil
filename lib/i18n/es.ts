@@ -1,5 +1,15 @@
 // Latin American Spanish UI text (tú, reads naturally in Mexico), keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const ES: Record<string, string> = {
+  "Rather not tape {n} pages together?": "¿Prefieres no pegar {n} hojas?",
+  "Your free PDF is saved. Get the whole image on one {sheet} sheet at the exact size you set. Take the PDF to a print shop, ask for 100% scale, and trim on the corner marks. Nothing to tape.": "Tu PDF gratis ya se descargó. Obtén la imagen completa en una sola hoja {sheet} al tamaño exacto que elegiste. Lleva el PDF a una imprenta, pide escala 100 % y recorta en las marcas de las esquinas. Nada que pegar.",
+  "One-time · Re-download this image at any size in this tab · 14-day refund": "Pago único · Vuelve a descargar esta imagen en cualquier tamaño en esta pestaña · Reembolso en 14 días",
+  "Get the one-sheet print-shop PDF": "PDF de una sola hoja para imprenta",
+  "Making the one-sheet PDF…": "Creando el PDF de una sola hoja…",
+  "Download the one-sheet print-shop PDF again": "Volver a descargar el PDF de una sola hoja",
+  "Making the one-sheet print-shop PDF…": "Creando el PDF de una sola hoja para imprenta…",
+  "Your one-sheet PDF is downloaded. Ask the print shop for 100% / Actual Size.": "Tu PDF de una sola hoja ya se descargó. Pide a la imprenta escala 100 % / tamaño real.",
+  "The one-sheet PDF could not be made. Reload the page and try again; you will not be charged twice.": "No se pudo crear el PDF de una sola hoja. Recarga la página e inténtalo de nuevo; no se te cobrará dos veces.",
+  "One payment unlocks the one-sheet PDF of this image: change the size and download again as often as you like in this tab. 14-day money-back guarantee.": "Un solo pago desbloquea el PDF de una sola hoja de esta imagen: cambia el tamaño y descárgalo las veces que quieras en esta pestaña. Garantía de reembolso de 14 días.",
   "Avery 5395 Name Badge Template": "Plantilla de gafetes Avery 5395",
   "Paste an attendee list to print 8-up adhesive name badges with optional check-in QR codes.": "Pega una lista de asistentes para imprimir 8 gafetes adhesivos por hoja con códigos QR opcionales.",
   "Make name badges →": "Hacer gafetes →",

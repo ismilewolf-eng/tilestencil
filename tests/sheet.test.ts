@@ -4,7 +4,7 @@ import { stockingPattern, STOCKING_SIZES } from "@/lib/stocking";
 import { SHEET_FOOTER_MM, SHEET_MARGIN_MM, sheetFileName, sheetFormat } from "@/lib/stocking-sheet";
 import { asProduct } from "@/lib/waffo";
 
-const paypalOnly: PaymentEnv = { PAYPAL_CLIENT_ID: "cid", PAYPAL_SECRET: "shh", SVG_PAID: "1" };
+const paypalOnly: PaymentEnv = { PAYPAL_ENABLED: "1", PAYPAL_CLIENT_ID: "cid", PAYPAL_SECRET: "shh", SVG_PAID: "1" };
 const waffo = { WAFFO_MERCHANT_ID: "MER_1", WAFFO_PRIVATE_KEY: "k", WAFFO_STORE_ID: "STO_1", WAFFO_PRODUCT_ID: "PROD_svg" };
 
 function fakePaypal(body: unknown) {

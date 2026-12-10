@@ -1,5 +1,5 @@
 import { sanitizeCustomId } from "../../../lib/attribution";
-import { createOrder, offered, paidEnabled, type PaymentEnv } from "../../../lib/paypal";
+import { createOrder, offered, paidEnabled, paypalEnabled, type PaymentEnv } from "../../../lib/paypal";
 import { asProduct } from "../../../lib/waffo";
 
 type Context = { env: PaymentEnv; request: Request };
@@ -10,6 +10,7 @@ type Context = { env: PaymentEnv; request: Request };
  * as the order's custom_id so sales can be traced to Google, ChatGPT and so on.
  */
 export async function onRequestPost({ env, request }: Context): Promise<Response> {
+  if (!paypalEnabled(env)) return Response.json({ error: "PayPal disabled" }, { status: 503 });
   if (!paidEnabled(env)) return Response.json({ error: "payments off" }, { status: 404 });
   try {
     const body = (await request.json().catch(() => ({}))) as { source?: unknown; product?: unknown };

@@ -139,3 +139,24 @@ describe("Waffo checkout language", () => {
     expect(waffoLanguage(undefined)).toBe("en");
   });
 });
+import { onRequestPost as paypalOrder } from "../functions/api/svg/order";
+import { onRequestPost as paypalCapture } from "../functions/api/svg/capture";
+import { offered, paidEnabled } from "@/lib/paypal";
+
+describe("Waffo-only checkout", () => {
+  const waffo = { ...ids, SVG_PAID: "1", WAFFO_ENV: "live", WAFFO_PRIVATE_KEY: "key",
+    WAFFO_SHEET_PRODUCT_ID: "sheet", WAFFO_PACK_PRODUCT_ID: "pack", WAFFO_LIST_PRODUCT_ID: "list" };
+
+  it.each([{}, { PAYPAL_CLIENT_ID: "retired", PAYPAL_SECRET: "retired" }])("keeps every Waffo product available", async credentials => {
+    const env = { ...waffo, ...credentials };
+    expect(paidEnabled(env)).toBe(true);
+    for (const product of ["svg", "sheet", "list", "pack"] as const) expect(offered(env, product)).toBe(true);
+    expect(publicConfig(env)).toEqual({ paid: true, currency: "USD", price: "1.99", waffo: { test: false },
+      sheet: { price: "1.99" }, list: { price: "2.99" }, pack: { price: "4.99" } });
+    for (const handler of [paypalOrder, paypalCapture]) {
+      const response = await handler({ env, request: new Request("https://example.test", { method: "POST" }) });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: "PayPal disabled" });
+    }
+  });
+});

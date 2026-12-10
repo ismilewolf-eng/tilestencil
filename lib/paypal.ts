@@ -14,6 +14,7 @@
 import { waffoEnabled, waffoTestMode, type Product, type WaffoEnv } from "./waffo";
 
 export interface PaymentEnv extends WaffoEnv {
+  PAYPAL_ENABLED?: string;
   PAYPAL_CLIENT_ID?: string;
   PAYPAL_SECRET?: string;
   PAYPAL_ENV?: string;
@@ -88,8 +89,12 @@ export function packEnabled(env: PaymentEnv): boolean {
   return paidEnabled(env) && packPrice(env) !== price(env) && (!waffoEnabled(env) || Boolean(env.WAFFO_PACK_PRODUCT_ID));
 }
 
+export function paypalEnabled(env: PaymentEnv): boolean {
+  return env.PAYPAL_ENABLED === "1" && Boolean(env.PAYPAL_CLIENT_ID) && Boolean(env.PAYPAL_SECRET);
+}
+
 export function paidEnabled(env: PaymentEnv): boolean {
-  return env.SVG_PAID === "1" && Boolean(env.PAYPAL_CLIENT_ID) && Boolean(env.PAYPAL_SECRET);
+  return env.SVG_PAID === "1" && (paypalEnabled(env) || waffoEnabled(env));
 }
 
 /**
@@ -100,10 +105,9 @@ export function publicConfig(env: PaymentEnv) {
   if (!paidEnabled(env)) return { paid: false };
   return {
     paid: true,
-    clientId: env.PAYPAL_CLIENT_ID,
+    ...(paypalEnabled(env) ? { clientId: env.PAYPAL_CLIENT_ID, sandbox: env.PAYPAL_ENV !== "live" } : {}),
     price: price(env),
     currency: "USD",
-    sandbox: env.PAYPAL_ENV !== "live",
     ...(waffoEnabled(env) ? { waffo: { test: waffoTestMode(env) } } : {}),
     ...(packEnabled(env) ? { pack: { price: packPrice(env) } } : {}),
     ...(sheetEnabled(env) ? { sheet: { price: sheetPrice(env) } } : {}),

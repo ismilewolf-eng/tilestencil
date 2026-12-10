@@ -9,7 +9,7 @@ import type { Product } from "@/lib/waffo";
 
 export type SvgPaymentConfig =
   | { paid: false }
-  | { paid: true; clientId: string; price: string; currency: string; sandbox: boolean; waffo?: { test: boolean }; pack?: { price: string }; sheet?: { price: string }; list?: { price: string } }
+  | { paid: true; clientId?: string; price: string; currency: string; sandbox?: boolean; waffo?: { test: boolean }; pack?: { price: string }; sheet?: { price: string }; list?: { price: string } }
   /** The check failed on the live site: do not hand out the paid export, ask for a refresh. */
   | { paid: "unknown" };
 
@@ -101,6 +101,7 @@ export function SvgPaywall({
       trackedOpen.current = true;
       trackFunnelEvent("paywall_open", undefined, undefined, product);
     }
+    if (!config.clientId) return;
     let cancelled = false;
     let buttons: { close?: () => void } | null = null;
     loadSdk(config.clientId, config.currency, Boolean(config.waffo))
@@ -181,7 +182,7 @@ export function SvgPaywall({
             )}
         {config.sandbox ? t("（测试模式，不会真实扣款）", " (Test mode: no real charge.)") : null}
       </p>
-      <div ref={container} />
+      {config.clientId && <div ref={container} />}
       {config.waffo ? (
         <>
           <button
@@ -200,7 +201,7 @@ export function SvgPaywall({
               </>
             )}
           </button>
-          <p className="svg-paywall-by">{t("由 PayPal 或 Waffo 处理付款", "Payments by PayPal or Waffo")}</p>
+          <p className="svg-paywall-by">{config.clientId ? t("由 PayPal 或 Waffo 处理付款", "Payments by PayPal or Waffo") : t("由 Waffo 处理付款", "Secure checkout by Waffo")}</p>
           {config.waffo.test ? <p className="svg-paywall-note">{t("（这个付款方式在测试模式，不会真实扣款）", "(This option is in test mode: no real charge.)")}</p> : null}
           {waffo.state.kind === "waiting" ? (
             <p className="svg-paywall-message" role="status">
@@ -321,7 +322,7 @@ function useWaffoCheckout(locale: Locale, onPaid: (orderId: string, product: Pro
       setState({ kind: "waiting", ref, url });
     } catch {
       tab?.close();
-      setState({ kind: "error", message: t("付款页打开失败，请重试，或改用上面的 PayPal。", "Checkout could not open. Try again, or use PayPal above.") });
+      setState({ kind: "error", message: t("付款页打开失败，请重试。", "Checkout could not open. Please try again.") });
     }
   }
 

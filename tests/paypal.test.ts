@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { captureOrder, createOrder, paidEnabled, price, publicConfig, type PaymentEnv } from "@/lib/paypal";
 
-const env: PaymentEnv = { PAYPAL_CLIENT_ID: "cid", PAYPAL_SECRET: "shh", SVG_PAID: "1", SVG_PRICE_USD: "2.99" };
+const env: PaymentEnv = { PAYPAL_ENABLED: "1", PAYPAL_CLIENT_ID: "cid", PAYPAL_SECRET: "shh", SVG_PAID: "1", SVG_PRICE_USD: "2.99" };
 
 /** A fake PayPal: token endpoint plus whatever the test routes. */
 function fakePaypal(routes: Record<string, { status?: number; body: unknown }>) {

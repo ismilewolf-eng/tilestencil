@@ -4,16 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { loadSvgPaymentConfig, SvgPaywall, type SvgPaymentConfig } from "@/components/SvgPaywall";
 import { gallerySvg } from "@/lib/gallery-svg";
 import type { Locale } from "@/lib/locale";
-import { hasPack, isChristmasSlug, PACK_EVENT } from "@/lib/unlock";
+import { usePurchased } from "@/lib/waffo-recovery";
+import { DownloadLabel, FileLink } from "./OrderRecovery";
+import { hasSingle, grantSingle, hasPack, isChristmasSlug, PACK_EVENT } from "@/lib/unlock";
 
 // One config request per page, shared by every card.
 let configPromise: Promise<SvgPaymentConfig> | null = null;
 const paymentConfig = () => (configPromise ??= loadSvgPaymentConfig());
 
-const unlockKey = (slug: string) => `tilestencil:svg-unlocked:${slug}`;
+
 
 type Unit = "cm" | "in";
-type Status = { kind: "idle" } | { kind: "working" } | { kind: "done" } | { kind: "error"; message: string };
+type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; blob: Blob; widthMm: number } | { kind: "error"; message: string };
 
 /** "SVG · $1.99" on a gallery card: pick a size, pay once, download a cut-ready SVG of that design. */
 export function GallerySvgButton({ slug, name, png, locale }: { slug: string; name: string; png: string; locale: Locale }) {
@@ -21,14 +23,17 @@ export function GallerySvgButton({ slug, name, png, locale }: { slug: string; na
   const dialog = useRef<HTMLDialogElement>(null);
   const [config, setConfig] = useState<SvgPaymentConfig | null>(null);
   const [open, setOpen] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
+  const [stored, setUnlocked] = useState(false);
+  const purchased = usePurchased("svg", slug);
+  const pack = usePurchased("pack", "christmas");
+  const unlocked = stored || purchased || (pack && isChristmasSlug(slug));
   const [unit, setUnit] = useState<Unit>(locale === "en" ? "in" : "cm");
   const [size, setSize] = useState(locale === "en" ? "8" : "20");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   useEffect(() => {
     void paymentConfig().then(setConfig);
-    const read = () => setUnlocked(Boolean(window.sessionStorage.getItem(unlockKey(slug))) || (isChristmasSlug(slug) && hasPack()));
+    const read = () => setUnlocked(hasSingle(slug) || (isChristmasSlug(slug) && hasPack()));
     read();
     // The pack can be bought from the banner above the cards.
     window.addEventListener(PACK_EVENT, read);
@@ -56,20 +61,14 @@ export function GallerySvgButton({ slug, name, png, locale }: { slug: string; na
     setStatus({ kind: "working" });
     try {
       const svg = await gallerySvg(png, widthMm);
-      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${slug}-stencil-${size}${unit}.svg`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setStatus({ kind: "done" });
+      setStatus({ kind: "done", widthMm, blob: new Blob([svg], { type: "image/svg+xml" }) });
     } catch {
       setStatus({ kind: "error", message: t("SVG 生成失败，请刷新页面再试。已付款不会重复收费。", "The SVG could not be made. Refresh and try again; you will not be charged twice.") });
     }
   }
 
   function paid(orderId: string) {
-    window.sessionStorage.setItem(unlockKey(slug), orderId);
+    grantSingle(slug, orderId);
     setUnlocked(true);
     void download();
   }
@@ -78,8 +77,8 @@ export function GallerySvgButton({ slug, name, png, locale }: { slug: string; na
 
   return (
     <>
-      <button type="button" className="gallery-svg-button" onClick={show} disabled={!config} aria-haspopup="dialog">
-        {label}
+      <button type="button" className="gallery-svg-button" data-delivery={purchased ? "svg:" + slug : undefined} onClick={show} disabled={!config} aria-haspopup="dialog">
+        {purchased ? <DownloadLabel locale={locale} format="SVG" /> : label}
       </button>
       <dialog ref={dialog} className="svg-dialog" onClose={() => setOpen(false)} aria-labelledby={`svg-${slug}-title`}>
         {/* Rendered only while open, so the same help text isn't repeated on every card in the page HTML. */}
@@ -113,19 +112,16 @@ export function GallerySvgButton({ slug, name, png, locale }: { slug: string; na
 
         {config?.paid === "unknown" ? (
           <p className="svg-dialog-error">{t("暂时无法确认付款设置，请刷新页面再试。", "We could not check the payment settings. Refresh the page and try again.")}</p>
+        ) : canDownload && status.kind === "done" && status.widthMm === widthMm ? (
+          <FileLink blob={status.blob} name={slug + "-stencil-" + size + unit + ".svg"} locale={locale} format="SVG" />
         ) : canDownload ? (
           <button type="button" className="svg-dialog-download" onClick={download} disabled={!sizeValid || status.kind === "working"}>
-            {status.kind === "working" ? t("正在生成…", "Making your SVG…") : t("下载 SVG", "Download SVG")}
+            {status.kind === "working" ? t("正在生成…", "Making your SVG…") : purchased ? <DownloadLabel locale={locale} format="SVG" /> : t("下载 SVG", "Download SVG")}
           </button>
         ) : config?.paid === true && open && sizeValid ? (
-          <SvgPaywall config={config} locale={locale} onPaid={paid} onClose={close} />
+          <SvgPaywall work={slug} config={config} locale={locale} onPaid={paid} onClose={close} />
         ) : null}
 
-        {status.kind === "done" ? (
-          <p className="svg-dialog-done" role="status">
-            {t("已下载。想要别的尺寸，改宽度后再点下载，本次不再收费。", "Downloaded. Need another size? Change the width and download again at no extra charge.")}
-          </p>
-        ) : null}
         {status.kind === "error" ? <p className="svg-dialog-error" role="alert">{status.message}</p> : null}
           </>
         ) : null}

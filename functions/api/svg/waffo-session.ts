@@ -17,7 +17,7 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
     const session = await createCheckout(env, {
       product,
       source: sanitizeCustomId(body.source),
-      returnUrl: new URL("/payment-complete", request.url).toString(),
+      returnUrl: new URL(request.url).origin,
       language: waffoLanguage(body.locale),
     });
     return Response.json(session, { headers: { "cache-control": "no-store" } });

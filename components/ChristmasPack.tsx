@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { usePurchased } from "@/lib/waffo-recovery";
+import { DownloadLabel, FileLink } from "./OrderRecovery";
 import { useEffect, useRef, useState } from "react";
 import { loadSvgPaymentConfig, SvgPaywall, type SvgPaymentConfig } from "@/components/SvgPaywall";
 import { gallerySvg } from "@/lib/gallery-svg";
@@ -77,7 +79,7 @@ export async function downloadChristmasPackZip(onProgress?: (done: number, total
 export function PayDialog({
   title,
   config,
-  product,
+  product, work,
   locale,
   onPaid,
   dialog,
@@ -87,7 +89,7 @@ export function PayDialog({
 }: {
   title: string;
   config: SvgPaymentConfig | null;
-  product: Product;
+  product: Product; work: string;
   locale: Locale;
   onPaid: (orderId: string, product: Product) => void;
   dialog: React.RefObject<HTMLDialogElement | null>;
@@ -106,7 +108,7 @@ export function PayDialog({
             </button>
           </div>
           <div className="svg-dialog-note">{children}</div>
-          {config?.paid === true ? <SvgPaywall config={config} locale={locale} product={product} onPaid={onPaid} onClose={() => dialog.current?.close()} /> : null}
+          {config?.paid === true ? <SvgPaywall work={product === "pack" ? "christmas" : work} config={config} locale={locale} product={product} onPaid={onPaid} onClose={() => dialog.current?.close()} /> : null}
         </>
       ) : null}
     </dialog>
@@ -134,6 +136,8 @@ export function PatternSvgOffer({
   const dialog = useRef<HTMLDialogElement>(null);
   const [config, setConfig] = useState<SvgPaymentConfig | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+  const singlePaid = usePurchased("svg", slug);
+  const packPaid = usePurchased("pack", "christmas");
   const [pack, setPack] = useState(false);
   const [buying, setBuying] = useState<Product | null>(null);
   const [done, setDone] = useState<"svg" | "pack" | null>(null);
@@ -152,7 +156,7 @@ export function PatternSvgOffer({
   if (!config || config.paid === "unknown") return null;
 
   const free = config.paid === false;
-  const canDownload = free || unlocked;
+  const canDownload = free || unlocked || singlePaid || packPaid;
   const download = () => saveFile(fileName, makeSvg(), "image/svg+xml");
 
   function open(product: Product) {
@@ -176,8 +180,8 @@ export function PatternSvgOffer({
     <div className="pattern-svg">
       <p className="pattern-svg-title">Cutting with a Cricut, Silhouette or laser?</p>
       {canDownload ? (
-        <button className="secondary-button export-button" type="button" onClick={download} disabled={disabled}>
-          {free ? "Download cut-ready SVG (free)" : "Download cut-ready SVG"}
+        <button className="secondary-button export-button" type="button" data-delivery={singlePaid ? "svg:" + slug : undefined} onClick={download} disabled={disabled}>
+          {singlePaid || packPaid ? <DownloadLabel locale="en" format="SVG" /> : free ? "Download cut-ready SVG (free)" : "Download cut-ready SVG"}
         </button>
       ) : (
         <button className="secondary-button export-button" type="button" onClick={() => open("svg")} disabled={disabled}>
@@ -205,6 +209,7 @@ export function PatternSvgOffer({
       <PayDialog
         title={buying === "pack" ? `3 patterns + ${STENCIL_COUNT} stencils` : "This pattern, ready to cut"}
         config={config}
+        work={slug}
         product={buying ?? "svg"}
         locale="en"
         onPaid={paid}
@@ -225,14 +230,16 @@ export function PatternSvgOffer({
   );
 }
 
-type ZipState = { kind: "idle" } | { kind: "working"; done: number } | { kind: "done" } | { kind: "error" };
+type ZipState = { kind: "idle" } | { kind: "working"; done: number } | { kind: "done"; blob: Blob } | { kind: "error" };
 
 /** Top of the Christmas stencil gallery: buy the pack, or (once bought) download everything as one zip. */
 export function ChristmasPackBanner({ locale, designs }: { locale: Locale; designs: Design[] }) {
   const t = (zh: string, en: string) => (locale === "en" ? en : zh);
   const dialog = useRef<HTMLDialogElement>(null);
   const [config, setConfig] = useState<SvgPaymentConfig | null>(null);
-  const [owned, setOwned] = useState(false);
+  const [stored, setOwned] = useState(false);
+  const purchased = usePurchased("pack", "christmas");
+  const owned = purchased || stored;
   const [open, setOpen] = useState(false);
   const [zip, setZip] = useState<ZipState>({ kind: "idle" });
 
@@ -250,8 +257,7 @@ export function ChristmasPackBanner({ locale, designs }: { locale: Locale; desig
     setZip({ kind: "working", done: 0 });
     try {
       const bytes = await buildPackZip(designs, (done) => setZip({ kind: "working", done }));
-      saveFile("tilestencil-christmas-svg-pack.zip", bytes as BlobPart, "application/zip");
-      setZip({ kind: "done" });
+      setZip({ kind: "done", blob: new Blob([bytes as BlobPart], { type: "application/zip" }) });
     } catch {
       setZip({ kind: "error" });
     }
@@ -276,9 +282,9 @@ export function ChristmasPackBanner({ locale, designs }: { locale: Locale; desig
           )}
         </span>
       </div>
-      {owned ? (
-        <button type="button" className="pack-banner-button" onClick={() => void downloadZip()} disabled={zip.kind === "working"}>
-          {zip.kind === "working" ? t(`正在生成 ${zip.done}/${designs.length}…`, `Making files ${zip.done}/${designs.length}…`) : t("下载全部（zip）", "Download all (zip)")}
+      {owned && zip.kind === "done" ? <FileLink blob={zip.blob} name="tilestencil-christmas-svg-pack.zip" locale={locale} format="ZIP" /> : owned ? (
+        <button type="button" className="pack-banner-button" data-delivery="pack:christmas" onClick={() => void downloadZip()} disabled={zip.kind === "working"}>
+          {zip.kind === "working" ? t(`正在生成 ${zip.done}/${designs.length}…`, `Making files ${zip.done}/${designs.length}…`) : <DownloadLabel locale={locale} format="ZIP" />}
         </button>
       ) : (
         <button
@@ -294,7 +300,7 @@ export function ChristmasPackBanner({ locale, designs }: { locale: Locale; desig
       )}
       {zip.kind === "done" ? (
         <p className="pack-banner-status" role="status">
-          {t("已下载。下面每张模板也可以单独按你要的宽度下载，不再收费。", "Downloaded. Every design below can also be downloaded at an exact width, at no extra charge.")}
+          {t("文件已准备好，请点击下载。", "Your ZIP is ready. Click to save it.")}
         </p>
       ) : null}
       {zip.kind === "error" ? (
@@ -302,7 +308,7 @@ export function ChristmasPackBanner({ locale, designs }: { locale: Locale; desig
           {t("打包失败，请刷新页面再试，不会重复收费。", "The zip could not be made. Refresh and try again; you will not be charged twice.")}
         </p>
       ) : null}
-      <PayDialog title={t(`${designs.length} 张模板 + 3 个纸样`, `${designs.length} stencils + 3 patterns`)} config={config} product="pack" locale={locale} onPaid={paid} dialog={dialog} open={open} onClose={() => setOpen(false)}>
+      <PayDialog work="christmas" title={t(`${designs.length} 张模板 + 3 个纸样`, `${designs.length} stencils + 3 patterns`)} config={config} product="pack" locale={locale} onPaid={paid} dialog={dialog} open={open} onClose={() => setOpen(false)}>
         {t(
           `${designs.length} 张圣诞模板（已加连接桥）和三个纸样，可导入 Cricut Design Space、Silhouette Studio 和激光切割软件。`,
           `${designs.length} Christmas stencils with bridges in place, and three patterns, as SVG files that open in Cricut Design Space, Silhouette Studio and laser software.`,

@@ -8,6 +8,7 @@ import { hasPage, languageAlternates, localizedPath, tr } from "../lib/locale";
 const LOCALIZED_FILES = [
   "components/TileStencilApp.tsx",
   "components/SvgPaywall.tsx",
+  "components/OrderRecovery.tsx",
   "components/LetterStencilSource.tsx",
   "components/SiteFooter.tsx",
   "components/SiteHeader.tsx",

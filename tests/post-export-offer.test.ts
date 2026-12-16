@@ -12,7 +12,7 @@ it("returns no initial markup", () => {
 
 it("requires a built, unpaid template before showing the stencil offer", () => {
   const source = readFileSync("components/TileStencilApp.tsx", "utf8");
-  expect(source).toContain('renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && unlockedImage !== image && offer.showKey > 0');
+  expect(source).toContain('renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && !svgOwned && offer.showKey > 0');
 });
 
 it.each(["", "photo-to-stencil", "free-stencils/halloween", "cricut-stencil-maker", "rasterbator-alternative",

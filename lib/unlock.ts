@@ -60,10 +60,20 @@ export function hasTimed(slug: string, now = Date.now()): boolean {
 
 export function grantTimed(slug: string, orderId: string, now = Date.now()): void {
   try {
+    const previous = JSON.parse(window.localStorage.getItem(timedKey(slug)) ?? "{}");
+    if (previous.orderId === orderId) return;
     window.localStorage.setItem(timedKey(slug), JSON.stringify({ orderId, until: now + WEEK_MS }));
   } catch {
     // Private mode: the caller keeps its own unlocked state for this page view.
   }
+}
+
+export function revokePurchase(orderId: string, work: string) {
+  try {
+    if (localStorage.getItem(PACK_KEY) === orderId) localStorage.removeItem(PACK_KEY);
+    if (JSON.parse(localStorage.getItem(timedKey(work)) ?? "{}").orderId === orderId) localStorage.removeItem(timedKey(work));
+  } catch {}
+  window.dispatchEvent(new Event(PACK_EVENT));
 }
 
 export function saveFile(name: string, data: BlobPart, type: string): void {

@@ -119,6 +119,9 @@ export async function createCheckout(
   const productId = waffoProductId(env, product);
   if (!productId) throw new Error(`waffo product not configured: ${product}`);
   const ref = newWaffoRef();
+  const success = new URL("/payment-complete", returnUrl);
+  success.searchParams.set("ref", ref);
+  success.searchParams.set("lang", language === "zh-Hans" ? "zh-CN" : language === "es-MX" ? "es" : language);
   const data = (await signedPost(
     env,
     "/v1/actions/checkout/create-session",
@@ -127,7 +130,7 @@ export async function createCheckout(
       currency: "USD",
       orderMerchantExternalId: ref,
       metadata: source ? { source: source.slice(0, 127) } : {},
-      successUrl: returnUrl,
+      successUrl: success.href,
       expiresInSeconds: 3600,
       language,
     },
@@ -137,9 +140,10 @@ export async function createCheckout(
   return { ref, url: data.checkoutUrl };
 }
 
-export type WaffoStatus = { ok: true; orderId: string; product: Product } | { ok: false; reason: "pending" | "not found" | "bad ref" | "mismatch" };
+export type WaffoStatus = { ok: true; orderId: string; product: Product } | { ok: false; reason: "pending" | "not found" | "bad ref" | "mismatch" | "refunded" };
 
-type OrderRow = { id?: string; status?: string; testMode?: boolean; currency?: string; onetimeProduct?: { id?: string } | null };
+type Payment = { status: string; isFullyRefunded: boolean; refundStatus: string };
+type OrderRow = { payments?: Payment[]; id?: string; status?: string; testMode?: boolean; currency?: string; onetimeProduct?: { id?: string } | null };
 
 /** Has the order behind this reference been paid? The browser's word is never trusted. */
 export async function checkOrder(env: WaffoEnv, ref: string, fetchImpl: Fetch = fetch): Promise<WaffoStatus> {
@@ -151,6 +155,7 @@ export async function checkOrder(env: WaffoEnv, ref: string, fetchImpl: Fetch = 
       query: `query($storeId: String!, $ref: String!) {
         onetimeOrders(storeId: $storeId, filter: { orderMerchantExternalId: { eq: $ref } }) {
           id status testMode currency onetimeProduct { id }
+          payments { status isFullyRefunded refundStatus }
         }
       }`,
       variables: { storeId: env.WAFFO_STORE_ID, ref },
@@ -161,6 +166,13 @@ export async function checkOrder(env: WaffoEnv, ref: string, fetchImpl: Fetch = 
   if (!orders.length) return { ok: false, reason: "not found" };
   const paid = orders.find((order) => order.status === "completed");
   if (!paid) return { ok: false, reason: "pending" };
+  const payments = paid.payments?.filter(payment => payment.status === "succeeded");
+  if (payments?.some(payment => payment.isFullyRefunded || ["refunded", "pending"].includes(payment.refundStatus))) {
+    return { ok: false, reason: "refunded" };
+  }
+  if (!paid.id || !payments?.some(payment => payment.isFullyRefunded === false && ["none", "failed"].includes(payment.refundStatus))) {
+    return { ok: false, reason: "pending" };
+  }
   const bought = paid.onetimeProduct?.id;
   const product: Product | null = !bought
     ? null
@@ -176,7 +188,7 @@ export async function checkOrder(env: WaffoEnv, ref: string, fetchImpl: Fetch = 
   if (!product || paid.currency !== "USD" || paid.testMode !== waffoTestMode(env)) {
     return { ok: false, reason: "mismatch" };
   }
-  return { ok: true, orderId: paid.id ?? ref, product };
+  return { ok: true, orderId: paid.id, product };
 }
 
 // Waffo's webhook signing keys, as embedded in @waffo/pancake-ts 0.26.0 (same as video-starter).

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { matches, remember, useReceipts, type LetterDraft } from "@/lib/waffo-recovery";
+import { OrderStatus } from "./OrderRecovery";
 import { PaymentMarks } from "@/components/PaymentMarks";
 import { readFirstTouch, sourceTag } from "@/lib/attribution";
 import { trackFunnelEvent } from "@/lib/funnel";
@@ -47,6 +49,7 @@ export async function loadSvgPaymentConfig(): Promise<SvgPaymentConfig> {
   }
 }
 
+const opening = new Set<string>();
 let sdkPromise: Promise<void> | null = null;
 
 /**
@@ -74,6 +77,7 @@ export function SvgPaywall({
   config,
   locale,
   product = "svg",
+  work, draft,
   sheetScope = "pattern",
   onPaid,
   onClose,
@@ -82,6 +86,8 @@ export function SvgPaywall({
   locale: Locale;
   /** "pack" sells the Christmas pack at config.pack.price; the server confirms what was actually paid for. */
   product?: Product;
+  work: string;
+  draft?: LetterDraft;
   sheetScope?: "pattern" | "image";
   onPaid: (orderId: string, product: Product) => void;
   onClose: () => void;
@@ -90,7 +96,46 @@ export function SvgPaywall({
   const trackedOpen = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const t = (zh: string, en: string, vars?: Record<string, string | number>) => tr(locale, zh, en, vars);
-  const waffo = useWaffoCheckout(locale, onPaid, product);
+  const [starting, setStarting] = useState(false);
+  const [failure, setFailure] = useState(false);
+  const order = useReceipts().find(item => !item.refunded && matches(item, product, work));
+  useEffect(() => {
+    if (order?.state === "paid") onClose();
+  }, [order?.state, onClose]);
+
+  async function start() {
+    if (order || starting || !work) return;
+    const path = location.pathname;
+    const key = product + ":" + work;
+    if (opening.has(key)) return;
+    opening.add(key);
+    setStarting(true);
+    setFailure(false);
+    trackFunnelEvent("checkout_waffo_click", undefined, undefined, product);
+    let tab: Window | null = null;
+    try { tab = window.open("", "_blank"); } catch {}
+    try {
+      const response = await fetch("/api/svg/waffo-session", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: sourceTag(readFirstTouch(), path), locale, product }),
+      });
+      if (!response.ok) throw new Error("session");
+      const { ref, url } = await response.json();
+      remember({ ref, url, work, path, draft, locale, product, created: Date.now() });
+      try {
+        if (tab && !tab.closed) {
+          tab.opener = null;
+          tab.location.href = url;
+        }
+      } catch {}
+    } catch {
+      setFailure(true);
+      try { tab?.close(); } catch {}
+    } finally {
+      opening.delete(key);
+      setStarting(false);
+    }
+  }
   const pack = product === "pack";
   const sheet = product === "sheet";
   const list = product === "list";
@@ -188,11 +233,11 @@ export function SvgPaywall({
           <button
             type="button"
             className="svg-paywall-waffo"
-            onClick={waffo.start}
-            disabled={waffo.state.kind === "starting"}
+            onClick={start}
+            disabled={starting || !!order || !work}
             aria-label={t("用银行卡、Apple Pay、Google Pay 或微信支付付款", "Pay with a card, Apple Pay, Google Pay or WeChat Pay")}
           >
-            {waffo.state.kind === "starting" ? (
+            {starting ? (
               t("正在打开付款页…", "Opening checkout…")
             ) : (
               <>
@@ -203,136 +248,12 @@ export function SvgPaywall({
           </button>
           <p className="svg-paywall-by">{config.clientId ? t("由 PayPal 或 Waffo 处理付款", "Payments by PayPal or Waffo") : t("由 Waffo 处理付款", "Secure checkout by Waffo")}</p>
           {config.waffo.test ? <p className="svg-paywall-note">{t("（这个付款方式在测试模式，不会真实扣款）", "(This option is in test mode: no real charge.)")}</p> : null}
-          {waffo.state.kind === "waiting" ? (
-            <p className="svg-paywall-message" role="status">
-              {t("请在新打开的页面完成付款，付款确认后 SVG 会在这里自动下载。请不要关闭这个页面。", "Finish paying in the new tab. Your SVG downloads here as soon as the payment is confirmed, so keep this page open.")}{" "}
-              {waffo.state.url ? (
-                <a href={waffo.state.url} target="_blank" rel="noopener noreferrer">
-                  {t("没看到付款页？点这里打开", "No new tab? Open checkout")}
-                </a>
-              ) : null}{" "}
-              <button type="button" className="text-button" onClick={() => void waffo.checkNow()}>
-                {t("我已付款，马上检查", "I've paid, check now")}
-              </button>
-              {waffo.state.notYet ? (
-                <>
-                  {" "}
-                  {t("还没收到付款确认，付款完成后通常几秒内到账，请稍等。", "No payment yet. It usually shows up a few seconds after you pay.")}
-                </>
-              ) : null}
-            </p>
-          ) : null}
-          {waffo.state.kind === "error" ? (
-            <p className="svg-paywall-message" role="alert">
-              {waffo.state.message}
-            </p>
-          ) : null}
+          {draft && !order && <p className="svg-paywall-note">{t("点击付款后，订单、文字、字体和版式只在本机保留 24 小时，可随时清除。作品不上传。", "Starting checkout saves recovery details, text, font and layout on this device for 24 hours. Clear them anytime. Your work is never uploaded.")}</p>}
+          {order && <OrderStatus order={order} />}
+          {failure && <p role="alert">{t("付款页打开失败，请重试。", "Checkout could not open. Please try again.")}</p>}
         </>
       ) : null}
       {message ? <p className="svg-paywall-message" role="status">{message}</p> : null}
     </div>
   );
-}
-
-type WaffoState =
-  | { kind: "idle" }
-  | { kind: "starting" }
-  | { kind: "waiting"; ref: string; url: string | null; notYet?: boolean }
-  | { kind: "error"; message: string };
-
-const POLL_MS = 3000;
-const POLL_LIMIT_MS = 45 * 60 * 1000;
-
-/**
- * Waffo hosted checkout: open it in a new tab (so this page keeps the user's image), then
- * poll our server until Waffo reports the order as paid.
- */
-function useWaffoCheckout(locale: Locale, onPaid: (orderId: string, product: Product) => void, product: Product) {
-  const t = (zh: string, en: string, vars?: Record<string, string | number>) => tr(locale, zh, en, vars);
-  const [state, setState] = useState<WaffoState>({ kind: "idle" });
-  const paidRef = useRef(onPaid);
-  paidRef.current = onPaid;
-  const checking = useRef(false);
-
-  async function check(ref: string): Promise<boolean> {
-    if (checking.current) return false;
-    checking.current = true;
-    try {
-      const response = await fetch("/api/svg/waffo-status", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ref }),
-      });
-      const result = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; product?: Product };
-      if (result.ok) {
-        trackFunnelEvent("unlock_complete", undefined, undefined, result.product ?? product);
-        setState({ kind: "idle" });
-        paidRef.current(ref, result.product ?? "svg");
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    } finally {
-      checking.current = false;
-    }
-  }
-
-  const waitingRef = state.kind === "waiting" ? state.ref : null;
-  useEffect(() => {
-    if (!waitingRef) return;
-    const started = Date.now();
-    let done = false;
-    const stop = () => {
-      done = true;
-      window.clearInterval(timer);
-    };
-    const tick = async () => {
-      if (done) return;
-      if (Date.now() - started > POLL_LIMIT_MS || (await check(waitingRef))) stop();
-    };
-    const timer = window.setInterval(() => void tick(), POLL_MS);
-    const onFocus = () => void tick();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      stop();
-      window.removeEventListener("focus", onFocus);
-    };
-    // check() only reads refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waitingRef]);
-
-  async function start() {
-    trackFunnelEvent("checkout_waffo_click", undefined, undefined, product);
-    // Open the tab inside the click so pop-up blockers allow it, then point it at the checkout.
-    const tab = window.open("", "_blank");
-    setState({ kind: "starting" });
-    try {
-      const response = await fetch("/api/svg/waffo-session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: sourceTag(readFirstTouch(), location.pathname), locale, product }),
-      });
-      if (!response.ok) throw new Error("session");
-      const { ref, url } = (await response.json()) as { ref: string; url: string };
-      if (tab && !tab.closed) {
-        tab.opener = null;
-        tab.location.href = url;
-      }
-      setState({ kind: "waiting", ref, url });
-    } catch {
-      tab?.close();
-      setState({ kind: "error", message: t("付款页打开失败，请重试。", "Checkout could not open. Please try again.") });
-    }
-  }
-
-  return {
-    state,
-    start: () => void start(),
-    checkNow: async () => {
-      if (state.kind !== "waiting") return;
-      const current = state;
-      if (!(await check(current.ref))) setState({ ...current, notYet: true });
-    },
-  };
 }

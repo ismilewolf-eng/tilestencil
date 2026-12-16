@@ -4,26 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Payment received · TileStencil</title>
+<meta name="referrer" content="no-referrer">
+<title>TileStencil</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f1e8; color: #22201b; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 440px; margin: 24px; padding: 32px 28px; background: #fffdf8; border: 1px solid #d9d0c1; border-radius: 12px; }
-  h1 { margin: 0 0 12px; font-size: 1.35rem; }
-  p { margin: 0 0 12px; color: #686158; }
-  .zh { margin-top: 20px; padding-top: 16px; border-top: 1px solid #d9d0c1; }
-  button { margin-top: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #803a1d; border-radius: 9px; background: #a34f2b; color: #fffdf8; font: inherit; font-weight: 600; cursor: pointer; }
-  a { color: #a34f2b; }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; font:16px/1.55 system-ui,sans-serif; background:#f6f1e8; color:#22201b }
+  main { max-width:420px; margin:16px; padding:clamp(18px,5vw,34px); border:1px solid #d9d0c1; border-radius:12px; background:#fffdf8; overflow-wrap:anywhere }
+  h1 { font-size:1.45rem; line-height:1.25 }
+  p { color:#686158 }
+  a,button { color:#803a1d; font:inherit; cursor:pointer }
+  #back,button { padding:12px 18px; border-radius:8px; border:1px solid; text-align:center; font-weight:600 }
+  #back:not([hidden]) { display:block; color:white; background:#a34f2b; text-decoration:none }
+  button { margin-top:12px; background:transparent; width:100% }
 </style>
 </head>
 <body>
 <main>
-  <h1>Payment received</h1>
-  <p>Go back to the TileStencil tab: your SVG downloads there automatically within a few seconds. You can close this tab.</p>
-  <div class="zh" lang="zh-CN">
-    <p><strong>付款已完成。</strong>请回到原来的 TileStencil 页面，SVG 会在几秒内自动下载。这个页面可以关掉了。</p>
-  </div>
-  <button type="button" onclick="window.close()">Close this tab · 关闭</button>
-  <p style="margin-top:16px;font-size:14px">Nothing downloaded? Email <a href="mailto:ismilewolf@gmail.com">ismilewolf@gmail.com</a> and we will sort it out or refund you.</p>
+  <strong>TileStencil</strong>
+  <h1 role="status"></h1>
+  <a id="back" hidden></a>
+  <button hidden type="button"></button>
+  <p></p>
+  <a href="mailto:ismilewolf@gmail.com">ismilewolf@gmail.com</a>
 </main>
+<script>
+const copy = {
+  en: ["Checking payment…", "Payment confirmed", "Refunded or refund pending", "Could not confirm payment", "Waiting for payment", "Return to the tool to download", "Check again", "Use the original browser. Do not pay again. If your order is missing, email support with your payment email or order number."],
+  "pt-BR": ["Verificando o pagamento…", "Pagamento confirmado", "Reembolso feito ou em andamento", "Não foi possível confirmar o pagamento", "Aguardando pagamento", "Voltar à ferramenta para baixar", "Verificar novamente", "Volte ao navegador original. Não pague novamente. Se não encontrar o pedido, envie ao suporte o e-mail usado no pagamento ou o número do pedido."],
+  es: ["Verificando el pago…", "Pago confirmado", "Reembolso realizado o en curso", "No se pudo confirmar el pago", "Esperando el pago", "Volver a la herramienta para descargar", "Verificar de nuevo", "Vuelve al navegador original. No vuelvas a pagar. Si falta tu pedido, escribe al soporte con el correo del pago o el número de pedido."],
+  "zh-CN": ["正在确认付款…", "已确认付款", "已退款或正在退款", "暂时无法确认付款", "等待付款确认", "返回原工具页下载", "再次查询", "请回到原浏览器，不要重复付款。若无法找回，请发邮件并提供付款邮箱或订单号。"]
+};
+const params = new URLSearchParams(location.search);
+const ref = params.get("ref");
+const valid = /^ts_[a-f0-9]{32}$/.test(ref);
+const key = "tilestencil:checkout:" + ref;
+let record;
+try {
+  const data = valid && JSON.parse(localStorage.getItem(key));
+  if (data && data.ref === ref && data.created <= Date.now() && Date.now() - data.created < 86400000) record = data;
+  else if (data) localStorage.removeItem(key);
+} catch {}
+const locale = [params.get("lang"), record?.locale, "en"].find(lang => Object.hasOwn(copy, lang));
+document.documentElement.lang = locale;
+const words = copy[locale];
+const title = document.querySelector("h1");
+const retry = document.querySelector("button");
+const back = document.querySelector("#back");
+document.querySelector("p").textContent = words[7];
+retry.textContent = words[6];
+back.textContent = words[5];
+async function verify() {
+  retry.hidden = true;
+  back.hidden = true;
+  title.textContent = words[0];
+  if (!valid) { title.textContent = words[3]; return; }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch("/api/svg/waffo-status", {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ref}), signal:controller.signal
+    });
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    const refunded = result.reason === "refunded";
+    const paid = result.ok && result.orderId && (!record || (record.product === result.product && (!record.orderId || record.orderId === result.orderId)));
+    title.textContent = words[refunded ? 2 : paid ? 1 : ["pending", "not found"].includes(result.reason) ? 4 : 3];
+    retry.hidden = Boolean(paid || refunded);
+    if (paid && record && /^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?)?$/.test(record.path) && !/^\/(api|payment-complete)(\/|$)/.test(record.path)) {
+      back.href = record.path + "#" + ref;
+      back.hidden = false;
+    }
+    try { localStorage.setItem("tilestencil:return", String(Date.now())); } catch {}
+  } catch {
+    title.textContent = words[3];
+    retry.hidden = false;
+  } finally { clearTimeout(timer); }
+}
+retry.onclick = verify;
+verify();
+</script>
 </body>
 </html>

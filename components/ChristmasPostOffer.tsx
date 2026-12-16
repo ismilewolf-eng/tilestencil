@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePurchased } from "@/lib/waffo-recovery";
 import { useEffect, useRef, useState } from "react";
 import { PayDialog, downloadChristmasPackZip, paymentConfigOnce } from "@/components/ChristmasPack";
 import { PostExportOffer } from "@/components/PostExportOffer";
@@ -27,11 +28,14 @@ export function ChristmasPostOffer({ offer, title, body, packLabel, packUpgradeL
   const [receipt, setReceipt] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { void paymentConfigOnce().then(setConfig); }, []);
+  const sheetPaid = usePurchased("sheet", sheet?.slug ?? "");
+  const svgPaid = usePurchased("svg", svg?.slug ?? "");
+  const packPaid = usePurchased("pack", "christmas");
   if (config?.paid !== true) return null;
   const open = (choice: Product) => { setProduct(choice); dialog.current?.showModal(); };
   const choice = pickChristmasOffer({
-    hasSheetItem: Boolean(sheet), sheetOffered: Boolean(config.sheet), sheetOwned: sheet ? hasSingle(sheet.slug) : false,
-    hasSvgItem: Boolean(svg), svgOwned: svg ? hasSingle(svg.slug) : false, packOffered: Boolean(config.pack),
+    hasSheetItem: Boolean(sheet), sheetOffered: Boolean(config.sheet), sheetOwned: sheetPaid || (sheet ? hasSingle(sheet.slug) : false),
+    hasSvgItem: Boolean(svg), svgOwned: svgPaid || (svg ? hasSingle(svg.slug) : false), packOffered: Boolean(config.pack),
   });
   const single = choice.primary === "sheet" ? sheet : choice.primary === "svg" ? svg : undefined;
   const singleAction = single && {
@@ -65,11 +69,11 @@ export function ChristmasPostOffer({ offer, title, body, packLabel, packUpgradeL
     }
   }
   return <>
-    {primary && !hasPack() && !receipt && <PostExportOffer showKey={offer.showKey} kicker="PDF DOWNLOADED"
+    {primary && !packPaid && !hasPack() && !receipt && <PostExportOffer showKey={offer.showKey} kicker="PDF DOWNLOADED"
       title={title} body={body} primary={primary} secondary={secondary} product={choice.primary ?? undefined}
       onDismiss={offer.dismiss} note="One-time payment · Instant download · 14-day refund guarantee" />}
     {receipt && <p role="status">{receipt} {hasPack() && <Link href="/free-stencils/christmas/#pack">Download every file as one zip</Link>}</p>}
-    <PayDialog locale="en" product={product ?? "pack"} config={config} dialog={dialog} open={product !== null}
+    <PayDialog work={(product === "sheet" ? sheet : svg)?.slug ?? ""} locale="en" product={product ?? "pack"} config={config} dialog={dialog} open={product !== null}
       title={product === "pack" ? packLabel : (product === "sheet" ? sheet?.label : svg?.label) ?? title}
       onPaid={paid} onClose={() => setProduct(null)}>
       {product === "pack" ? "Includes the stocking, gingerbread house and gingerbread man patterns plus 28 Christmas stencils." : "Download at the selected size."}

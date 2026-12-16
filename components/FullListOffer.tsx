@@ -1,15 +1,18 @@
 "use client";
 
+import { usePurchased } from "@/lib/waffo-recovery";
 import { useEffect, useRef, useState } from "react";
 import { PayDialog, paymentConfigOnce } from "@/components/ChristmasPack";
 import type { SvgPaymentConfig } from "@/components/SvgPaywall";
-import { grantTimed, hasTimed } from "@/lib/unlock";
+import { grantTimed, hasTimed, PACK_EVENT } from "@/lib/unlock";
 
 import { PostExportOffer } from "@/components/PostExportOffer";
 
 export interface ListAccess {
   /** Payment settings are known. */
   ready: boolean;
+  slug: string;
+  purchased: boolean;
   /** No limit applies: payments are off, or this tool has been paid for. */
   unlimited: boolean;
   /** Price of the full file, when it is on sale. */
@@ -21,16 +24,22 @@ export interface ListAccess {
 /** Whether this browser may download the full file of a list tool, and what it costs if not. */
 export function useListAccess(slug: string): ListAccess {
   const [config, setConfig] = useState<SvgPaymentConfig | null>(null);
+  const recovered = usePurchased("list", slug);
   const [paid, setPaid] = useState(false);
   useEffect(() => {
     void paymentConfigOnce().then(setConfig);
-    setPaid(hasTimed(slug));
+    const read = () => setPaid(hasTimed(slug));
+    read();
+    window.addEventListener(PACK_EVENT, read);
+    const clock = setInterval(read, 30000);
+    return () => { clearInterval(clock); window.removeEventListener(PACK_EVENT, read); };
   }, [slug]);
   const price = config?.paid === true ? (config.list?.price ?? null) : null;
   return {
+    slug, purchased: paid || recovered,
     ready: config !== null,
     // If the full file is not on sale here, nothing is held back.
-    unlimited: paid || (config !== null && config.paid !== "unknown" && price === null),
+    unlimited: recovered || paid || (config !== null && config.paid !== "unknown" && price === null),
     price,
     config,
     markPaid: (orderId) => {
@@ -59,6 +68,9 @@ export function FullListOffer({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  if (access.purchased && total > free) return <button className="primary-button export-button" type="button" data-delivery={"list:" + access.slug} onClick={onPaid}>
+    Paid · Download full PDF again
+  </button>;
   if (!access.ready || access.unlimited || access.price === null || total <= free) return null;
   function openCheckout() {
     setOpen(true);
@@ -92,6 +104,7 @@ export function FullListOffer({
       </button>
       <PayDialog
         title={`All ${total.toLocaleString("en-US")} ${noun}, ready to print`}
+        work={access.slug}
         config={access.config}
         product="list"
         locale="en"

@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderRecovery } from "./OrderRecovery";
 import { useEffect } from "react";
 import { rememberFirstTouch } from "@/lib/attribution";
 import { trackFunnelEvent } from "@/lib/funnel";
@@ -19,5 +20,5 @@ export function FirstTouch() {
     document.addEventListener("click", onClick, { passive: true });
     return () => document.removeEventListener("click", onClick);
   }, []);
-  return null;
+  return <OrderRecovery />;
 }

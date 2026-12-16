@@ -53,8 +53,8 @@ export function PrivacyPage({ locale }: PrivacyPageProps) {
           <p>
             {text(
               locale,
-              "当你选择文件时，它只被当前浏览器标签读取到内存中。导出时，浏览器用本地 Canvas 和 jsPDF 生成下载文件。关闭或刷新页面后，未下载的工作内容不会被本应用保留。",
-              "When you choose a file, only the current browser tab reads it into memory. On export, your browser uses local Canvas and jsPDF processing to create the download. Work that has not been downloaded is not retained by this app after you close or refresh the page.",
+              "当你选择文件时，它只被当前浏览器标签读取到内存中。导出时，浏览器用本地 Canvas 和 jsPDF 生成下载文件。只有发起付费结账后，本机才暂存订单恢复凭据和作品标识；字母模板还会保存文字、字体、尺寸和版式，最多 24 小时，到期在网站运行时清除。可随时点击“清除本机记录”或清除网站数据。照片和名单内容不会缓存，作品和指纹均不上传。名单工具权益保存 7 天，圣诞包权益长期有效。",
+              "When you choose a file, only the current browser tab reads it into memory. On export, your browser uses local Canvas and jsPDF processing to create the download. Only when you start paid checkout, this browser keeps a recovery reference and local work identifier, plus text, font, size and layout for letter stencils, for up to 24 hours. Expired records are removed when the site runs. Use Clear local record or clear site data at any time. Photos and list contents are not cached for recovery. Your work and fingerprints are never uploaded. List access lasts 7 days and Christmas pack access persists.",
             )}
           </p>
         </section>

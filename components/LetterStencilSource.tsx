@@ -85,14 +85,14 @@ async function renderText(text: string, fontId: StencilFontId): Promise<ExportIm
 
 export function LetterStencilSource({
   locale,
-  onImage,
+  onImage, text, fontId, onEdit,
 }: {
   locale: Locale;
+  text: string;
+  fontId: StencilFontId;
+  onEdit: (text: string, font: StencilFontId) => void;
   onImage: (image: ExportImage | null) => void;
 }) {
-  // A sample word in the reader's language, without accents the stencil fonts may lack.
-  const [text, setText] = useState(locale === "pt-BR" ? "FESTA" : locale === "es" ? "FIESTA" : "HELLO");
-  const [fontId, setFontId] = useState<StencilFontId>("stardos");
   const [error, setError] = useState<string | null>(null);
   const t = (chinese: string, english: string, vars?: Record<string, string | number>) => tr(locale, chinese, english, vars);
 
@@ -133,7 +133,7 @@ export function LetterStencilSource({
           value={text}
           rows={2}
           maxLength={MAX_CHARS}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onEdit(event.target.value, fontId)}
           placeholder={t("输入字母、数字或单词，可换行", "Type letters, numbers, or words; new lines are allowed")}
         />
         <small>
@@ -153,7 +153,7 @@ export function LetterStencilSource({
               name="stencil-font"
               value={font.id}
               checked={fontId === font.id}
-              onChange={() => setFontId(font.id)}
+              onChange={() => onEdit(text, font.id)}
             />
             <span style={{ fontFamily: `"${font.family}", sans-serif` }}>ABC 123</span>
             <small>{font.label}</small>

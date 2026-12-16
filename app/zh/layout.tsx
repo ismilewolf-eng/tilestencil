@@ -65,9 +65,9 @@ export default function ChineseRootLayout({ children }: Readonly<{ children: Rea
       </head>
       <body>
         <DomainRedirect />
+        <FirstTouch />
         {children}
         <CloudflareWebAnalytics />
-        <FirstTouch />
       </body>
     </html>
   );

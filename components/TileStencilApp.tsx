@@ -18,7 +18,9 @@ import {
 } from "@/lib/geometry";
 import { hasPage, localDecimal, LOCALE_TAG, localizedPath, tr, type Locale, type SiteRoute } from "@/lib/locale";
 import { CITED_ROUTES } from "@/lib/site";
-import { LetterStencilSource } from "@/components/LetterStencilSource";
+import { fingerprint, usePurchased, useReceipts, type LetterDraft } from "@/lib/waffo-recovery";
+import { DownloadLabel, FileLink } from "./OrderRecovery";
+import { LetterStencilSource, stencilLines, type StencilFontId } from "@/components/LetterStencilSource";
 import { loadSvgPaymentConfig, SvgPaywall, type SvgPaymentConfig } from "@/components/SvgPaywall";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -452,6 +454,11 @@ export function TileStencilApp({
   children?: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const orders = useReceipts();
+  const [letters, setLetters] = useState(locale === "pt-BR" ? "FESTA" : locale === "es" ? "FIESTA" : "HELLO");
+  const [fontId, setFont] = useState<StencilFontId>("stardos");
+  const [identity, setIdentity] = useState<{ image: ExportImage; key: string }>();
+  const restored = useRef(false);
   const [image, setImage] = useState<ExportImage | null>(null);
   const startUnit = defaults?.unit ?? "cm";
   // Same conversion as switching units by hand, so 0.8 cm reads 0.315 in either way.
@@ -470,11 +477,12 @@ export function TileStencilApp({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [bridgesOn, setBridgesOn] = useState(defaults?.bridges ?? false);
   const [bridgeMm, setBridgeMm] = useState(defaults?.bridgeMm ?? 2);
-  const [stencilBuild, setStencilBuild] = useState<StencilBuild | null>(null);
+  const [built, setBuilt] = useState<{ build: StencilBuild; image: ExportImage; settings: string }>();
   // null until the server says whether SVG export is paid; the button waits for it.
   const [svgPayment, setSvgPayment] = useState<SvgPaymentConfig | null>(null);
   const [paywallProduct, setPaywallProduct] = useState<"svg" | "sheet">("svg");
   const [sheetUnlockedImage, setSheetUnlockedImage] = useState<ExportImage | null>(null);
+  const [sheetFile, setSheetFile] = useState<{ blob: Blob; name: string; version: string }>();
   const [sheetBusy, setSheetBusy] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   // One payment unlocks the current image (any threshold, size, or bridge setting).
@@ -510,7 +518,51 @@ export function TileStencilApp({
   }, [heightInput, locale, marginInput, orientation, overlapInput, paperSize, unit, widthInput]);
 
   const sheet = planResult.plan ? posterSheet(planResult.plan.targetWidthMm, planResult.plan.targetHeightMm, paperSize) : null;
-  const sheetOwned = image !== null && (sheetUnlockedImage === image || hasSingle(posterSheetSlug(image)));
+  const work = image && identity?.image === image ? identity.key : "";
+  const svgPaid = usePurchased("svg", work);
+  const sheetPaid = usePurchased("sheet", work);
+  const svgOwned = svgPaid || (image && unlockedImage === image);
+  const sheetOwned = image !== null && (sheetPaid || sheetUnlockedImage === image || (svgPayment?.paid === true && svgPayment.clientId && hasSingle(posterSheetSlug(image))));
+  const draft: LetterDraft | undefined = source === "text" ? {
+    text: letters, fontId, unit, widthInput, heightInput, paperSize, orientation, keepAspectRatio,
+    marginInput, overlapInput, renderMode, threshold, invert, bridgesOn, bridgeMm,
+  } : undefined;
+  const localOrders = orders.filter(order => typeof window !== "undefined" && order.path === window.location.pathname && !order.refunded);
+  function restore(data: LetterDraft) {
+    if (data.text !== letters || data.fontId !== fontId) setImage(null);
+    setLetters(data.text);
+    setFont(data.fontId);
+    setUnit(data.unit);
+    setWidthInput(data.widthInput);
+    setHeightInput(data.heightInput);
+    setPaperSize(data.paperSize);
+    setOrientation(data.orientation);
+    setKeepAspectRatio(data.keepAspectRatio);
+    setMarginInput(data.marginInput);
+    setOverlapInput(data.overlapInput);
+    setRenderMode(data.renderMode);
+    setThreshold(data.threshold);
+    setInvert(data.invert);
+    setBridgesOn(data.bridgesOn);
+    setBridgeMm(data.bridgeMm);
+  }
+  useEffect(() => {
+    if (source !== "text" || restored.current || !orders.length) return;
+    const drafts = orders.filter(order => order.path === location.pathname && order.draft && !order.refunded);
+    const target = drafts.find(order => order.ref === location.hash.slice(1)) ?? (drafts.length === 1 ? drafts[0] : null);
+    if (target?.draft) restore(target.draft);
+    restored.current = true;
+  }, [source, orders]);
+
+  useEffect(() => {
+    if (!image) return;
+    let cancelled = false;
+    const data = source === "text" ? JSON.stringify([fontId, stencilLines(letters)]) : image.dataUrl;
+    void fingerprint(data).then(hash => {
+      if (!cancelled) setIdentity({ image, key: source + ":" + hash });
+    });
+    return () => { cancelled = true; };
+  }, [image, letters, fontId, source]);
   const sheetOffer = svgPayment?.paid === true && Boolean(svgPayment.sheet) && image !== null && planResult.plan !== null
     && shouldOfferPosterSheet({ mode: renderMode, tiles: planResult.plan.tiles.length, sheet }) && !sheetOwned;
   const sheetLabel = sheet ? (sheet.standard ?? `${formatMeasurement(sheet.pageWidthMm, unit)} × ${formatMeasurement(sheet.pageHeightMm, unit)}`) : "";
@@ -518,11 +570,13 @@ export function TileStencilApp({
   const paper = getPaperDimensions(paperSize, orientation);
 
   const targetWidthMm = planResult.plan?.targetWidthMm ?? 0;
+  const settings = JSON.stringify([renderMode, threshold, invert, bridgesOn, bridgeMm, targetWidthMm]);
+  const stencilBuild = built?.image === image && built?.settings === settings ? built.build : null;
 
   useEffect(() => {
     if (!image || renderMode === "original") {
       setPreviewUrl(null);
-      setStencilBuild(null);
+      setBuilt(undefined);
       return undefined;
     }
     let cancelled = false;
@@ -531,18 +585,18 @@ export function TileStencilApp({
         renderMode === "template" && targetWidthMm > 0
           ? buildStencil(image, threshold, invert, targetWidthMm, bridgesOn ? bridgeMm : null).then((build) => {
               if (cancelled) return;
-              setStencilBuild(build);
+              setBuilt({ build, image, settings });
               setPreviewUrl(build.previewUrl);
             })
           : renderPreview(image, renderMode, threshold, invert).then((url) => {
               if (cancelled) return;
-              setStencilBuild(null);
+              setBuilt(undefined);
               setPreviewUrl(url);
             });
       work.catch(() => {
         if (!cancelled) {
           setPreviewUrl(null);
-          setStencilBuild(null);
+          setBuilt(undefined);
         }
       });
     }, 150);
@@ -550,7 +604,7 @@ export function TileStencilApp({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [image, renderMode, threshold, invert, bridgesOn, bridgeMm, targetWidthMm]);
+  }, [image, renderMode, threshold, invert, bridgesOn, bridgeMm, targetWidthMm, settings]);
 
   useEffect(() => {
     if (status?.kind !== "success") {
@@ -702,14 +756,16 @@ export function TileStencilApp({
     setStatus(null);
   }
 
+  const sheetVersion = JSON.stringify([work, widthInput, heightInput, unit, renderMode, paperSize]);
   async function handleSheetExport() {
     if (!image || !planResult.plan || !sheet || sheetBusy) return;
     setSheetBusy(true);
     setStatus({ kind: "progress", message: t("正在生成打印店整张版 PDF…", "Making the one-sheet print-shop PDF…") });
     try {
       const { exportPosterSheetPdf } = await import("@/lib/poster-sheet-pdf");
-      await exportPosterSheetPdf({ image, plan: planResult.plan, mode: renderMode, stencil: { threshold, invert }, paperSize });
-      setStatus({ kind: "success", message: t("整张版 PDF 已下载。请打印店按 100% 实际尺寸打印。", "Your one-sheet PDF is downloaded. Ask the print shop for 100% / Actual Size.") });
+      const result = await exportPosterSheetPdf({ image, plan: planResult.plan, mode: renderMode, stencil: { threshold, invert }, paperSize });
+      setSheetFile({ ...result, version: sheetVersion });
+      setStatus(null);
     } catch {
       setStatus({ kind: "error", message: t("整张版 PDF 生成失败。请刷新后重试，不会重复扣款。", "The one-sheet PDF could not be made. Reload the page and try again; you will not be charged twice.") });
     } finally {
@@ -726,7 +782,7 @@ export function TileStencilApp({
       });
       return;
     }
-    if (svgPayment.paid && unlockedImage !== image) {
+    if (svgPayment.paid && !svgOwned) {
       setPaywallProduct("svg");
       setPaywallOpen(true);
       return;
@@ -788,7 +844,7 @@ export function TileStencilApp({
           });
         },
       });
-      if ((renderMode === "template" && stencilBuild && svgPayment?.paid === true && unlockedImage !== image) || sheetOffer) offer.show();
+      if ((renderMode === "template" && stencilBuild && svgPayment?.paid === true && !svgOwned) || sheetOffer) offer.show();
       trackFunnelEvent("free_pdf_export");
       setStatus({
         kind: "success",
@@ -862,6 +918,9 @@ export function TileStencilApp({
           }}
         >
           <section className="settings-panel" aria-label={t("打印设置", "Print settings")}>
+            {source === "image" && !image && localOrders.some(order => order.state === "paid" && order.work.startsWith("image:")) && (
+              <p role="status" className="order-status">{t("已找到付款记录。重新选择刚才的图片即可免费导出，不会重复扣款。", "Payment found. Select the same image again to export at no extra charge.")}</p>
+            )}
             {source === "text" ? (
               <section className="settings-section" aria-labelledby="source-heading">
                 <div className="section-heading">
@@ -870,7 +929,19 @@ export function TileStencilApp({
                     <h2 id="source-heading">{t("输入要做成模板的文字", "Type your stencil text")}</h2>
                   </div>
                 </div>
-                <LetterStencilSource locale={locale} onImage={acceptGeneratedImage} />
+                <LetterStencilSource locale={locale} text={letters} fontId={fontId} onImage={acceptGeneratedImage}
+                  onEdit={(value, font) => {
+                    restored.current = true;
+                    setLetters(value);
+                    setFont(font);
+                    setImage(null);
+                    setPaywallOpen(false);
+                  }} />
+                {localOrders.map(order => order.draft && order.work !== work && (
+                  <button type="button" className="text-button" key={order.ref} onClick={() => restore(order.draft!)}>
+                    {t("恢复订单文字", "Restore stencil text")} · {order.draft.text.slice(0, 24)}
+                  </button>
+                ))}
               </section>
             ) : (
             <section className="settings-section" aria-labelledby="source-heading">
@@ -1157,16 +1228,17 @@ export function TileStencilApp({
               </button>
               {renderMode === "template" ? (
                 <button
-                  className="secondary-button export-button svg-export-button"
+                  className={svgPaid ? "primary-button export-button svg-export-button" : "secondary-button export-button svg-export-button"}
                   type="button"
+                  data-delivery={svgPaid ? "svg:" + work : undefined}
                   onClick={requestSvgExport}
-                  disabled={!image || !planResult.plan || !stencilBuild || !svgPayment}
+                  disabled={!image || !planResult.plan || !stencilBuild || !svgPayment || (svgPayment.paid === true && !work)}
                 >
-                  {t("导出 SVG（刻字机 / 激光切割）", "Export SVG for Cricut / laser cutters")}
-                  {svgPayment?.paid === true && unlockedImage !== image ? t(" · ${price}", " · ${price}", { price: svgPayment.price }) : ""}
+                  {svgPaid ? <DownloadLabel locale={locale} format="SVG" /> : t("导出 SVG（刻字机 / 激光切割）", "Export SVG for Cricut / laser cutters")}
+                  {svgPayment?.paid === true && !svgOwned ? t(" · ${price}", " · ${price}", { price: svgPayment.price }) : ""}
                 </button>
               ) : null}
-              {renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && unlockedImage !== image && offer.showKey > 0 && (
+              {renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && !svgOwned && offer.showKey > 0 && (
                 <PostExportOffer product="svg" showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")}
                   kicker={t("PDF 已下载", "PDF DOWNLOADED")} title={t("不想手工刻纸？直接用刻字机 SVG", "Skip hand-cutting \u2014 get the cut-ready SVG")} body={t("免费 PDF 已保存。把这张已加好连接桥的模板导出为毫米级精准 SVG，直接导入 Cricut、Silhouette 或激光切割机。", "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.")} note={t("一次付款 · 本图改参数可反复导出 · 14 天退款保证", "One-time \u00b7 Re-export this image anytime \u00b7 14-day refund")}
                   primary={{ label: t("获取可切割 SVG", "Get cut-ready SVG"), price: `$${svgPayment.price}`, onClick: () => { offer.dismiss(); requestSvgExport(); } }} />
@@ -1182,13 +1254,16 @@ export function TileStencilApp({
                   primary={{ label: t("获取打印店整张版 PDF", "Get the one-sheet print-shop PDF"), price: `$${svgPayment!.paid === true ? svgPayment!.sheet!.price : ""}`,
                     onClick: () => { offer.dismiss(); setPaywallProduct("sheet"); setPaywallOpen(true); } }} />
               )}
-              {image && sheetOwned && renderMode !== "template" && sheet ? (
-                <button className="secondary-button export-button" type="button" onClick={() => void handleSheetExport()} disabled={sheetBusy}>
-                  {sheetBusy ? t("正在生成整张版 PDF…", "Making the one-sheet PDF…") : t("再次下载打印店整张版 PDF", "Download the one-sheet print-shop PDF again")}
+              {sheetOwned && sheetFile?.version === sheetVersion && sheet && renderMode !== "template" ? (
+                <FileLink blob={sheetFile.blob} name={sheetFile.name} locale={locale} format="PDF" />
+              ) : image && sheetOwned && renderMode !== "template" && sheet ? (
+                <button className="primary-button export-button" data-delivery={sheetPaid ? "sheet:" + work : undefined} type="button" onClick={() => void handleSheetExport()} disabled={sheetBusy}>
+                  {sheetBusy ? t("正在生成整张版 PDF…", "Making the one-sheet PDF…") : sheetPaid ? <DownloadLabel locale={locale} format="PDF" /> : t("再次下载打印店整张版 PDF", "Download the one-sheet print-shop PDF again")}
                 </button>
               ) : null}
               {paywallOpen && svgPayment?.paid === true ? (
                 <SvgPaywall
+                  work={work} draft={draft}
                   product={paywallProduct} sheetScope="image"
                   config={svgPayment}
                   locale={locale}

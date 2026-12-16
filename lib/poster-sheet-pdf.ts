@@ -52,5 +52,5 @@ export async function exportPosterSheetPdf({ image, plan, mode, stencil, paperSi
   }
   centered("Print at 100% / Actual Size — do not fit to page", 5, 8);
   centered(`${widthCm} × ${heightCm} cm · Sheet 1/1 · one sheet, no overlap or taping · trim on the corner marks · tilestencil.com`, sheet.pageHeightMm - 5, 6.5);
-  pdf.save(`${fileStem(image.name)}-print-shop-${widthCm}x${heightCm}cm.pdf`);
+  return { blob: pdf.output("blob"), name: `${fileStem(image.name)}-print-shop-${widthCm}x${heightCm}cm.pdf` };
 }

@@ -9,7 +9,8 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
   const { ref } = (await request.json().catch(() => ({}))) as { ref?: unknown };
   if (!isWaffoRef(ref)) return Response.json({ ok: false, reason: "bad ref" }, { status: 400 });
   try {
-    return Response.json(await checkOrder(env, ref), { headers: { "cache-control": "no-store" } });
+    const status = await checkOrder(env, ref);
+    return Response.json(status, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     console.error("waffo status failed", error instanceof Error ? error.message : error);
     return Response.json({ ok: false, reason: "payment check failed" }, { status: 502 });

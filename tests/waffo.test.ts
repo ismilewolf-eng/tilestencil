@@ -25,7 +25,7 @@ function fakeWaffo(data: unknown, status = 200) {
   return { fetchImpl, calls };
 }
 
-const order = (over: Record<string, unknown> = {}) => ({ id: "ORD_1", status: "completed", testMode: true, currency: "USD", onetimeProduct: { id: "PROD_x" }, ...over });
+const order = (over: Record<string, unknown> = {}) => ({ id: "ORD_1", status: "completed", payments: [{ status: "succeeded", isFullyRefunded: false, refundStatus: "none" }], testMode: true, currency: "USD", onetimeProduct: { id: "PROD_x" }, ...over });
 
 describe("waffo signing", () => {
   it("signs POST, path, timestamp and body hash so the public key verifies it", async () => {
@@ -76,7 +76,7 @@ describe("waffo checkout and order check", () => {
     expect(result.url).toBe("https://pancake.waffo.ai/store/s/checkout/cs_1");
     expect(isWaffoRef(result.ref)).toBe(true);
     const sent = JSON.parse(calls[0].init.body as string);
-    expect(sent).toMatchObject({ productId: "PROD_x", currency: "USD", orderMerchantExternalId: result.ref, successUrl: "https://tilestencil.com/payment-complete", metadata: { source: "ref=google.com" } });
+    expect(sent).toMatchObject({ productId: "PROD_x", currency: "USD", orderMerchantExternalId: result.ref, successUrl: "https://tilestencil.com/payment-complete?ref=" + result.ref + "&lang=en", metadata: { source: "ref=google.com" } });
     expect(sent).not.toHaveProperty("priceSnapshot");
   });
 
@@ -85,6 +85,11 @@ describe("waffo checkout and order check", () => {
     const env = { ...ids, WAFFO_PRIVATE_KEY: base64 };
     const run = (orders: unknown[], e: WaffoEnv = env) => checkOrder(e, REF, fakeWaffo({ onetimeOrders: orders }).fetchImpl);
     await expect(run([order()])).resolves.toEqual({ ok: true, orderId: "ORD_1", product: "svg" });
+    for (const refund of [{ isFullyRefunded: true }, { refundStatus: "refunded" }, { refundStatus: "pending" }]) {
+      const payment = { ...order().payments[0], ...refund };
+      await expect(run([order({ payments: [...order().payments, payment] })])).resolves.toEqual({ ok: false, reason: "refunded" });
+    }
+    await expect(run([order({ payments: [] })])).resolves.toMatchObject({ ok: false });
     await expect(run([])).resolves.toEqual({ ok: false, reason: "not found" });
     await expect(run([order({ status: "pending" })])).resolves.toEqual({ ok: false, reason: "pending" });
     await expect(run([order({ onetimeProduct: { id: "PROD_other" } })])).resolves.toEqual({ ok: false, reason: "mismatch" });

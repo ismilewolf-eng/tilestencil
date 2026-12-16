@@ -1825,6 +1825,21 @@ select {
   font-size: 0.9rem;
 }
 
+.order-status {
+  margin: 12px auto;
+  padding: 14px 18px;
+  width: min(100% - 24px, 720px);
+  background: #fffdf8;
+  border-left: 4px solid #a34f2b;
+  overflow-wrap: anywhere;
+  color: #22201b;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.order-status strong { display: block; }
+.order-status > a, .order-status button { display: inline-flex; align-items: center; min-height: 44px; margin-right: 14px; color: #803a1d; }
+.order-status a { text-decoration: underline; }
+
 .svg-paywall {
   display: grid;
   /* minmax(0, …): the pay buttons shrink with a narrow dialog instead of pushing past its border. */
@@ -2097,6 +2112,10 @@ select {
   font-weight: 600;
   cursor: pointer;
 }
+
+button[data-delivery]:enabled { background: #803a1d; color: #fffdf8; border-color: #803a1d; }
+button[data-delivery]:enabled:focus-visible { outline: 3px solid #803a1d; outline-offset: 3px; }
+a.svg-dialog-download { display: grid; place-items: center; padding: 10px 14px; text-align: center; }
 
 .svg-dialog-download:disabled {
   opacity: 0.6;

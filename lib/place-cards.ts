@@ -4,6 +4,33 @@ export const FREE_CARDS = 10;
 export type Paper = "letter" | "a4";
 export type Format = "tent4" | "tent6" | "flat";
 export type Guest = { name: string; table: string; meal: string };
+export type CardDraft = { text: string; escort: boolean; format: Format; paper: Paper; script: boolean };
+const draftKey = "tilestencil:place-cards:draft";
+
+export function saveCardDraft(draft: CardDraft | null) {
+  try {
+    if (draft) sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    else sessionStorage.removeItem(draftKey);
+    return true;
+  } catch {
+    try { sessionStorage.removeItem(draftKey); } catch {}
+    return false;
+  }
+}
+
+export function readCardDraft(): CardDraft | null {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+    if (typeof draft?.text === "string" && typeof draft.escort === "boolean" && typeof draft.script === "boolean" &&
+        ["tent4", "tent6", "flat"].includes(draft.format) && ["letter", "a4"].includes(draft.paper)) return draft;
+  } catch {}
+  return null;
+}
+
+export function printableCards(guests: Guest[], unlocked: boolean) {
+  return unlocked ? guests : guests.slice(0, FREE_CARDS);
+}
+
 const surname = (name: string) => name.includes(",") ? name.split(",")[0].trim() : name.split(" ").at(-1)!;
 
 export function parseGuests(text: string, sortBySurname: boolean): Guest[] {

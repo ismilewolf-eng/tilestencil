@@ -191,21 +191,57 @@ it.each(["list", "pack", "sheet", "svg"])("rejects %s for the place card pass", 
   expect(await verifyPlaceCardPass()).toBe(false);
 });
 
-it("checks only ref for late place card refunds and never extends the seven-day pass", async () => {
+it.each(["opened", "blocked"])("keeps place card %s after polling, then resumes the same checkout on refresh", async view => {
+  vi.useFakeTimers();
+  vi.setSystemTime(placeCard.created);
+  remember(placeCard);
+  handoff(first, view === "blocked" ? null : { closed: false, location: {} } as Window);
+  const request = vi.fn(async () => Response.json({ ok: false, reason: "pending" }));
+  vi.stubGlobal("fetch", request);
+  vi.advanceTimersByTime(3600);
+  await Promise.all([checkReceipt(first, true), checkReceipt(first, true)]);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(checkoutView(first)).toBe(view);
+  const saved = { ...localStorage };
+  forget(first);
+  Object.assign(localStorage, saved);
+  hydrate();
+  await checkReceipt(first);
+  expect(canContinue(receipts()[0])).toBe(true);
+  vi.setSystemTime(placeCard.created + 3600000);
+  expect(canContinue(receipts()[0])).toBe(false);
+  await checkReceipt(first, true);
+  expect(receipts()[0].state).toBe("timeout");
+  vi.setSystemTime(placeCard.created + lifetime);
+  await checkReceipt(first);
+  expect(receipts()).toHaveLength(0);
+});
+
+it("never authorizes a place card download from a timed pass without a verifiable ref", async () => {
+  grantTimed(placeCard.work, paid.orderId);
+  expect(await verifyPlaceCardPass()).toBe(false);
+});
+
+it("requires a manual download and rechecks the order and SKU without extending the pass", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(placeCard.created);
   remember(placeCard);
   window.dispatchEvent = vi.fn();
+  const download = vi.fn();
+  vi.stubGlobal("document", { createElement: () => ({ click: download }) });
   const request = vi.fn(async () => Response.json({ ...paid, product: "placecard" }));
   vi.stubGlobal("fetch", request);
   await checkReceipt(first);
   expect(hasTimed("place-cards")).toBe(true);
+  expect(download).not.toHaveBeenCalled();
+  expect(matches(receipts()[0], "pack", "christmas")).toBe(false);
+  expect(matches(receipts()[0], "list", placeCard.work)).toBe(false);
   expect(hasTimed("address-labels")).toBe(false);
   vi.setSystemTime(placeCard.created + 2 * lifetime);
   await checkReceipt(first);
   expect(receipts()).toHaveLength(0);
   expect(await verifyPlaceCardPass()).toBe(true);
-  expect(request).toHaveBeenLastCalledWith("/api/svg/waffo-status", expect.objectContaining({ body: JSON.stringify({ ref: first }) }));
+  expect(request).toHaveBeenLastCalledWith("/api/svg/waffo-status", expect.objectContaining({ body: JSON.stringify({ ref: first, product: "placecard" }) }));
   expect(hasTimed(placeCard.work, placeCard.created + 7 * lifetime)).toBe(false);
   request.mockResolvedValueOnce(Response.json({ ok: false, reason: "refunded" }));
   expect(await verifyPlaceCardPass()).toBe(false);

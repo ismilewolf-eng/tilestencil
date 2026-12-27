@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FullListOffer, useListAccess } from "@/components/FullListOffer";
 import { usePostExportOffer } from "@/components/PostExportOffer";
 import { trackFunnelEvent } from "@/lib/funnel";
 import { verifyPlaceCardPass } from "@/lib/waffo-recovery";
-import { FREE_CARDS, cardLayout, cardPosition, lettering, parseGuests, type Format, type Paper } from "@/lib/place-cards";
+import { FREE_CARDS, cardLayout, cardPosition, lettering, parseGuests, printableCards, readCardDraft, saveCardDraft, type CardDraft, type Format, type Paper } from "@/lib/place-cards";
 import { PT_MM, unprintable } from "@/lib/sheets";
 import styles from "./PlaceCardApp.module.css";
 
@@ -15,14 +15,18 @@ Noah Brooks,3,Vegan
 Sophie Martin,4,Chicken
 James Chen,4,Salmon`;
 
+const initial: CardDraft = { text: sample, escort: false, format: "tent4", paper: "letter", script: false };
+
 export function PlaceCardApp() {
   const access = useListAccess("place-cards");
   const offer = usePostExportOffer();
-  const [text, setText] = useState(sample);
-  const [escort, setEscort] = useState(false);
-  const [format, setFormat] = useState<Format>("tent4");
-  const [paper, setPaper] = useState<Paper>("letter");
-  const [script, setScript] = useState(false);
+  const [draft, setDraft] = useState(initial);
+  const [storageError, setStorageError] = useState(false);
+  const { text, escort, format, paper, script } = draft;
+  useEffect(() => {
+    const saved = readCardDraft();
+    if (saved) setDraft(saved);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const guests = useMemo(() => parseGuests(text, escort), [text, escort]);
@@ -37,19 +41,23 @@ export function PlaceCardApp() {
     : guests.some(g => lettering(layout, g, script).some(line => line.pt < 5)) ? "Shorten very long names or meal labels to fit the card."
     : "";
 
-  function update(value: string) {
-    setText(value);
+  function update(change: Partial<CardDraft>) {
+    const next = { ...draft, ...change };
+    setDraft(next);
+    setStorageError(!saveCardDraft(next.text ? next : null));
     setStatus("");
     offer.dismiss();
   }
   async function load(file?: File) {
     if (!file) return;
-    try { update(await file.text()); }
+    setBusy(true);
+    try { update({ text: await file.text() }); }
     catch { setStatus("Could not read the CSV. Paste your rows instead."); }
+    finally { setBusy(false); }
   }
   async function download() {
     if (busy || !total || problem) return;
-    const batch = limited ? guests.slice(0, FREE_CARDS) : guests;
+    const batch = printableCards(guests, access.unlimited);
     setBusy(true);
     setStatus("");
     try {
@@ -70,8 +78,9 @@ export function PlaceCardApp() {
 
   return <>
     <header className={styles.heading}>
-      <h1>Place card template: paste your guest list, print every card</h1>
-      <p>First 10 cards free, with no watermark. Your guest list stays in this browser.</p>
+      <h1>Place card template</h1>
+      <p>Print 10 cards free, no watermark. Your list and layout stay in this tab until you close it or select Clear list.</p>
+      {storageError && <p role="alert">Tab storage unavailable. Keep this page open and keep a copy of your list.</p>}
     </header>
     <div className={styles.bench}>
       <section className={`grid-card ${styles.panel}`} aria-label="Guest list and card settings">
@@ -79,7 +88,7 @@ export function PlaceCardApp() {
           <legend>Card type</legend>
           <div className="segmented-control">
             {["Place Cards", "Escort Cards"].map((label, i) => <label key={label}>
-              <input type="radio" name="mode" checked={escort === !!i} onChange={() => setEscort(!!i)} />
+              <input type="radio" name="mode" checked={escort === !!i} onChange={() => update({ escort: !!i })} />
               <span>{label}</span>
             </label>)}
           </div>
@@ -87,18 +96,18 @@ export function PlaceCardApp() {
         <label className="list-field" htmlFor="guest-list">Guest list
           <small>One name per row. Table and meal are optional.</small>
         </label>
-        <textarea disabled={busy} id="guest-list" className="list-textarea" rows={5} spellCheck={false}
+        <textarea disabled={busy} id="guest-list" className="list-textarea" rows={3} spellCheck={false} autoComplete="off"
           value={text} placeholder={sample} onFocus={e => { if (text === sample) e.target.select(); }}
-          onChange={e => update(e.target.value)} />
+          onChange={e => update({ text: e.target.value })} />
         <div className={styles.actions}>
           <label>Open CSV<input disabled={busy} type="file" accept=".csv,text/csv" onChange={e => {
             void load(e.target.files?.[0]); e.target.value = "";
           }} /></label>
-          <button disabled={busy} type="button" className="text-button" onClick={() => update(text ? "" : sample)}>{text ? "Clear list" : "Use sample"}</button>
+          <button disabled={busy} type="button" className="text-button" onClick={() => update(text ? { ...initial, text: "" } : initial)}>{text ? "Clear list" : "Use sample"}</button>
         </div>
         {escort && <p className="grid-note">Sorted A–Z by surname.{guests.some(g => !g.table) && " Some guests have no table number."}</p>}
         <label className="list-field">Layout
-          <select disabled={busy} className="list-select" value={format} onChange={e => setFormat(e.target.value as Format)}>
+          <select disabled={busy} className="list-select" value={format} onChange={e => update({ format: e.target.value as Format })}>
             <option value="tent4">Tent cards · 4 per sheet</option>
             <option value="tent6">Tent cards · 6 per sheet</option>
             <option value="flat">Flat cards · 10 per sheet</option>
@@ -106,12 +115,12 @@ export function PlaceCardApp() {
         </label>
         <div className={styles.pair}>
           <label className="list-field">Paper
-            <select disabled={busy} className="list-select" value={paper} onChange={e => setPaper(e.target.value as Paper)}>
+            <select disabled={busy} className="list-select" value={paper} onChange={e => update({ paper: e.target.value as Paper })}>
               <option value="letter">US Letter</option><option value="a4">A4</option>
             </select>
           </label>
           <label className="list-field">Lettering
-            <select disabled={busy} className="list-select" value={script ? "script" : "classic"} onChange={e => setScript(e.target.value === "script")}>
+            <select disabled={busy} className="list-select" value={script ? "script" : "classic"} onChange={e => update({ script: e.target.value === "script" })}>
               <option value="classic">Classic</option><option value="script">Great Vibes</option>
             </select>
           </label>
@@ -124,7 +133,7 @@ export function PlaceCardApp() {
         </button>
         {status && <p role="status" className="grid-note">{status}</p>}
         {limited && access.ready && !access.price && <p className="grid-note">Full-list checkout is unavailable. You can still print the first 10 cards for free.</p>}
-        {!problem && !busy && <FullListOffer offer={offer} access={access} total={total} free={FREE_CARDS} noun="cards" onPaid={() => void download()} />}
+        <FullListOffer disabled={!!problem || busy} offer={offer} access={access} total={total} free={FREE_CARDS} noun="cards" />
       </section>
       <section className={`grid-card ${styles.preview}`}>
         <div className={styles.caption}><h2>{total ? "Sheet 1 preview" : "Sheet preview"}</h2><span>{layout.width.toFixed(2)} × {layout.faceH.toFixed(2)} mm {layout.folded ? "folded" : "flat"}</span></div>

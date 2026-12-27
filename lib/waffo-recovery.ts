@@ -137,10 +137,11 @@ function setState(ref: string, state: Receipt["state"]) {
   publish(orders.map(order => order.ref === ref ? { ...order, state } : order));
 }
 
-async function fetchStatus(ref: string, signal: AbortSignal): Promise<WaffoStatus> {
+async function fetchStatus(ref: string, signal: AbortSignal, product: Product): Promise<WaffoStatus> {
   const response = await fetch("/api/svg/waffo-status", {
     referrerPolicy: "no-referrer",
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref }), signal,
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(product === "placecard" ? { ref, product } : { ref }), signal,
   });
   if (!response.ok) throw new Error("status");
   return response.json();
@@ -151,8 +152,8 @@ export async function verifyPlaceCardPass() {
   const pass = timedPass(work);
   const receipt = orders.find(order => matches(order, "placecard", work) && order.state === "paid");
   const ref = pass?.ref ?? receipt?.ref;
-  if (!ref) return Boolean(pass);
-  const result = await fetchStatus(ref, AbortSignal.timeout(12000));
+  if (!ref) return false;
+  const result = await fetchStatus(ref, AbortSignal.timeout(12000), "placecard");
   const orderId = pass?.orderId ?? receipt?.orderId;
   if (result.ok && result.product === "placecard" && result.orderId === orderId) {
     return pass ? timedPass(work)?.orderId === orderId : orders.some(order => order.ref === ref && order.state === "paid");
@@ -181,7 +182,7 @@ export async function checkReceipt(ref: string, auto = false, explicit = false, 
   active.set(ref, controller);
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const result = await fetchStatus(ref, controller.signal);
+    const result = await fetchStatus(ref, controller.signal, order.product);
     const current = orders.find(item => item.ref === ref);
     if (!current || current.refunded || active.get(ref) !== controller) return;
     if (!result.ok) {

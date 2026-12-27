@@ -1,9 +1,33 @@
 import { grantTimed, hasTimed } from "@/lib/unlock";
 import { describe, expect, it, vi } from "vitest";
-import { cardLayout, cardPosition, lettering, parseGuests } from "@/lib/place-cards";
+import { cardLayout, cardPosition, lettering, parseGuests, printableCards, readCardDraft, saveCardDraft } from "@/lib/place-cards";
 import { isFunnelProduct, parseFunnelKey } from "@/lib/funnel";
 
 describe("place cards", () => {
+  it.each([1, 9, 10, 11, 23])("prints at most ten of %i guests free and the whole paid list", count => {
+    const guests = parseGuests(Array.from({ length: count }, (_, index) => "Guest " + index).join("\n"), false);
+    expect(printableCards(guests, false)).toEqual(guests.slice(0, 10));
+    expect(printableCards(guests, true)).toHaveLength(count);
+  });
+
+  it("restores every card setting in this tab and removes the entire draft on clear", () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: values.get.bind(values), setItem: values.set.bind(values), removeItem: values.delete.bind(values) });
+    const draft = { text: "Guest One,2,Soup", escort: true, format: "tent6", paper: "a4", script: true } as const;
+    try {
+      expect(saveCardDraft(draft)).toBe(true);
+      expect(readCardDraft()).toEqual(draft);
+      expect(saveCardDraft(null)).toBe(true);
+      expect(values.size).toBe(0);
+      expect(readCardDraft()).toBeNull();
+      vi.stubGlobal("sessionStorage", undefined);
+      expect(saveCardDraft(draft)).toBe(false);
+      expect(readCardDraft()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps optional fields and quoted names together when sorting", () => {
     const csv = 'Name,Table,Meal\r\nEva West,1,Fish\n"Meyer, Sam",,Vegan\nZoë Allen,2\nIan West';
     expect(parseGuests(csv, false)[0].name).toBe("Eva West");

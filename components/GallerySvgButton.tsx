@@ -119,7 +119,8 @@ export function GallerySvgButton({ slug, name, png, locale }: { slug: string; na
             {status.kind === "working" ? t("正在生成…", "Making your SVG…") : purchased ? <DownloadLabel locale={locale} format="SVG" /> : t("下载 SVG", "Download SVG")}
           </button>
         ) : config?.paid === true && open && sizeValid ? (
-          <SvgPaywall work={slug} config={config} locale={locale} onPaid={paid} onClose={close} />
+          <SvgPaywall work={slug} config={config} locale={locale} onPaid={paid} onClose={close}
+            preview={{ src: png, name, source: "gallery", size: t("宽度", "Width") + ": " + size + " " + unit }} />
         ) : null}
 
         {status.kind === "error" ? <p className="svg-dialog-error" role="alert">{status.message}</p> : null}

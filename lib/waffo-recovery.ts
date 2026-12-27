@@ -27,6 +27,8 @@ export const lifetime = 24 * hour;
 const listeners = new Set<() => void>();
 const active = new Map<string, AbortController>();
 const checked = new Map<string, number>();
+type CheckoutView = "opened" | "blocked" | "recovering" | "confirming";
+const views = new Map<string, CheckoutView>();
 const empty: Receipt[] = [];
 let orders = empty;
 
@@ -44,7 +46,44 @@ function publish(next: Receipt[]) {
   listeners.forEach(listener => listener());
 }
 
+export function checkoutView(ref: string) {
+  return views.get(ref);
+}
+
+function show(ref: string, view?: CheckoutView) {
+  if (views.get(ref) === view) return;
+  if (view) views.set(ref, view);
+  else views.delete(ref);
+  publish([...orders]);
+}
+
+export function handoff(ref: string, tab: Window | null) {
+  const order = orders.find(item => item.ref === ref);
+  if (!order?.url || !canContinue(order)) return;
+  checked.set(ref, Date.now());
+  try {
+    if (tab && !tab.closed) {
+      tab.opener = null;
+      tab.location.href = order.url;
+      show(ref, "opened");
+      return;
+    }
+  } catch {}
+  show(ref, "blocked");
+}
+
+export function continuing(ref: string) {
+  if (views.get(ref) === "blocked") show(ref);
+}
+
+export function canContinue(order: Receipt) {
+  const view = checkoutView(order.ref);
+  return order.state === "waiting" && !order.orderId && !order.refunded && !!order.url &&
+    view !== "confirming" && view !== "recovering" && Date.now() - order.created < hour;
+}
+
 function save(data: RecordData, state: Receipt["state"]) {
+  if (state === "paid" || state === "refunded") views.delete(data.ref);
   let volatile = false;
   try {
     localStorage.setItem(prefix + data.ref, JSON.stringify({ ...data, state: undefined, volatile: undefined }));
@@ -63,6 +102,7 @@ export function forget(ref: string) {
   active.get(ref)?.abort();
   active.delete(ref);
   checked.delete(ref);
+  views.delete(ref);
   try { localStorage.removeItem(prefix + ref); } catch {}
   publish(orders.filter(order => order.ref !== ref));
 }
@@ -82,6 +122,8 @@ export function hydrate() {
         const existing = orders.find(order => order.ref === data.ref);
         if (existing && !data.refunded && (!data.orderId || existing.orderId)) continue;
         if (data.refunded && existing?.orderId) revokePurchase(existing.orderId, existing.work);
+        if (data.refunded) views.delete(data.ref);
+        else views.set(data.ref, "recovering");
         publish([...orders.filter(order => order.ref !== data.ref), {
           ...data, state: data.refunded ? "refunded" : "waiting", volatile: false,
         }]);
@@ -91,25 +133,29 @@ export function hydrate() {
 }
 
 function setState(ref: string, state: Receipt["state"]) {
+  if (state !== "waiting" && state !== "network") views.delete(ref);
   publish(orders.map(order => order.ref === ref ? { ...order, state } : order));
 }
 
-export async function checkReceipt(ref: string, auto = false) {
+export async function checkReceipt(ref: string, auto = false, explicit = false, focused = !auto) {
   const order = orders.find(item => item.ref === ref);
-  if (!order || active.has(ref)) return;
+  if (!order || order.refunded) return;
   const age = Date.now() - order.created;
   if (age >= lifetime) return forget(ref);
-  if (order.refunded) return;
+  if (explicit) show(ref, "confirming");
+  else if (focused && !auto && views.get(ref) === "opened") show(ref);
+  if (active.has(ref)) return;
   if (auto && (order.state === "paid" || order.state === "mismatch" || order.state === "timeout")) return;
   if (auto && age >= hour && !order.orderId) return setState(ref, "timeout");
   const delay = auto ? (order.state === "network" || age > 180000 ? 15000 : 3000) : 900;
-  if (Date.now() - (checked.get(ref) ?? 0) < delay) return;
+  if (!explicit && Date.now() - (checked.get(ref) ?? 0) < delay) return;
   checked.set(ref, Date.now());
   const controller = new AbortController();
   active.set(ref, controller);
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch("/api/svg/waffo-status", {
+      referrerPolicy: "no-referrer",
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref }), signal: controller.signal,
     });
     if (!response.ok) throw new Error("status");
@@ -138,14 +184,22 @@ export async function checkReceipt(ref: string, auto = false) {
     if (active.get(ref) === controller) setState(ref, controller.signal.aborted ? "timeout" : "network");
   } finally {
     clearTimeout(timer);
-    if (active.get(ref) === controller) active.delete(ref);
+    if (active.get(ref) === controller) {
+      active.delete(ref);
+      const view = views.get(ref);
+      if (view === "recovering" || view === "confirming") show(ref);
+    }
   }
 }
 
 function start() {
-  const refresh = () => {
+  const refresh = (event?: Event) => {
+    const focused = event?.type === "pageshow" || event?.type === "focus";
     hydrate();
-    for (const order of orders) void checkReceipt(order.ref);
+    for (const order of orders) {
+      const returned = location.hash === "#" + order.ref && location.pathname === order.path && order.state === "waiting";
+      void checkReceipt(order.ref, false, returned, focused);
+    }
   };
   const storage = (event: StorageEvent) => {
     if (event.key?.startsWith(prefix) && event.newValue === null) {

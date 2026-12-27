@@ -23,6 +23,24 @@ describe("paper orientation", () => {
 });
 
 describe("tile pagination", () => {
+  it.each(["portrait", "landscape"] as const)("clips a 30 cm stencil on overlapping US Letter sheets in %s", orientation => {
+    const plan = calculateTilePlan({
+      targetWidthMm: toMillimeters(30, "cm"), targetHeightMm: toMillimeters(30, "cm"),
+      paperSize: "letter", orientation, marginMm: 8, overlapMm: 5,
+    });
+    const [width, height] = orientation === "portrait" ? [8.5, 11] : [11, 8.5];
+    expect(plan.paper.widthMm).toBeCloseTo(toMillimeters(width, "in"));
+    expect(plan.paper.heightMm).toBeCloseTo(toMillimeters(height, "in"));
+    expect(plan.tiles.map(tile => tile.label)).toEqual(["A1", "A2", "B1", "B2"]);
+    const [first, right, lower, last] = plan.tiles;
+    expect(first.widthMm - right.xMm).toBeCloseTo(5);
+    expect(first.heightMm - lower.yMm).toBeCloseTo(5);
+    expect(last.xMm + last.widthMm).toBeCloseTo(300);
+    expect(last.yMm + last.heightMm).toBeCloseTo(300);
+    expect(last.widthMm).toBeCloseTo(orientation === "portrait" ? 105.1 : 41.6);
+    expect(last.heightMm).toBeCloseTo(orientation === "portrait" ? 41.6 : 105.1);
+  });
+
   it("uses physical overlap as the stride between adjacent tiles", () => {
     const plan = calculateTilePlan({
       targetWidthMm: 390,

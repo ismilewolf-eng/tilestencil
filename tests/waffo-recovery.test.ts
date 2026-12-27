@@ -1,12 +1,112 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { checkReceipt, fingerprint, forget, hydrate, lifetime, matches, receipts, remember } from "../lib/waffo-recovery";
+import { canContinue, checkoutView, checkReceipt, continuing, fingerprint, forget, handoff, hydrate, lifetime, matches, receipts, remember } from "../lib/waffo-recovery";
 import { grantTimed, hasTimed } from "../lib/unlock";
 
 const first = "ts_" + "1".repeat(32);
 const second = "ts_" + "2".repeat(32);
 const input = { product: "svg", ref: first, work: "text:example", locale: "pt-BR", path: "/pt/moldes-de-letras", url: "https://example.org/pay", created: Date.now() } as const;
 const paid = { ok: true, orderId: "ORD_test", product: "svg" };
+
+it("isolates the pre-opened tab and keeps handoff details per ref and out of storage", () => {
+  remember(input);
+  remember({ ...input, ref: second });
+  const tab = { closed: false, opener: {}, location: { href: "" } };
+  handoff(first, tab as unknown as Window);
+  expect(tab.opener).toBeNull();
+  expect(tab.location.href).toBe(input.url);
+  for (const blocked of [null, { closed: true }, { get closed(): boolean { throw new Error(); } }]) {
+    handoff(second, blocked as Window | null);
+    expect(checkoutView(second)).toBe("blocked");
+    expect(checkoutView(first)).toBe("opened");
+    expect(receipts().every(canContinue)).toBe(true);
+  }
+  expect(JSON.parse(localStorage.getItem("tilestencil:checkout:" + first)!)).toEqual(input);
+  forget(second);
+  expect(checkoutView(second)).toBeUndefined();
+});
+
+it("checks first after a network error and warns only on explicit confirmation", async () => {
+  vi.useFakeTimers();
+  remember(input);
+  handoff(first, null);
+  vi.advanceTimersByTime(3000);
+  vi.stubGlobal("fetch", async () => Response.error());
+  await checkReceipt(first, true);
+  expect(receipts()[0].state).toBe("network");
+  expect(checkoutView(first)).toBe("blocked");
+  expect(canContinue(receipts()[0])).toBe(false);
+  vi.stubGlobal("fetch", async () => Response.json({ ok: false, reason: "pending" }));
+  const pending = checkReceipt(first, false, true);
+  expect(checkoutView(first)).toBe("confirming");
+  await pending;
+  expect(checkoutView(first)).toBeUndefined();
+  expect(canContinue(receipts()[0])).toBe(true);
+});
+
+it.each(["opened", "blocked"])("preserves %s across background checks, not explicit verification", async view => {
+  vi.useFakeTimers();
+  remember(input);
+  handoff(first, view === "opened" ? { closed: false, location: {} } as Window : null);
+  const request = vi.fn().mockResolvedValueOnce(Response.json({ ok: false, reason: "pending" }))
+    .mockImplementation(async () => Response.json({ ok: false, reason: "not found" }));
+  vi.stubGlobal("fetch", request);
+  vi.advanceTimersByTime(2999);
+  await checkReceipt(first, true);
+  expect(request).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  await checkReceipt(first, true);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(checkoutView(first)).toBe(view);
+  vi.advanceTimersByTime(3000);
+  await checkReceipt(first, true);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(checkoutView(first)).toBe(view);
+  await checkReceipt(first, false, false, false);
+  expect(checkoutView(first)).toBe(view);
+  await checkReceipt(first, false);
+  expect(checkoutView(first)).toBe(view === "opened" ? undefined : "blocked");
+  const verification = checkReceipt(first, false, true);
+  expect(checkoutView(first)).toBe("confirming");
+  await verification;
+  expect(checkoutView(first)).toBeUndefined();
+  expect(canContinue(receipts()[0])).toBe(true);
+});
+
+it("dismisses a blocked hint only for the order being continued", () => {
+  remember(input);
+  handoff(first, null);
+  continuing(second);
+  expect(checkoutView(first)).toBe("blocked");
+  continuing(first);
+  expect(checkoutView(first)).toBeUndefined();
+});
+
+it.each(["paid", "refunded", "mismatch", "timeout"])("clears a handoff hint on %s", async state => {
+  vi.useFakeTimers();
+  vi.setSystemTime(input.created);
+  remember(input);
+  handoff(first, null);
+  vi.advanceTimersByTime(state === "timeout" ? 3600000 : 3000);
+  vi.stubGlobal("fetch", async () => Response.json(state === "paid" ? paid : { ok: false, reason: state }));
+  await checkReceipt(first, true);
+  expect(receipts()[0].state).toBe(state);
+  expect(checkoutView(first)).toBeUndefined();
+  expect(canContinue(receipts()[0])).toBe(false);
+});
+
+it("never continues unverified restored, mismatched, refunded, timed out, paid or expired orders", () => {
+  localStorage.setItem("tilestencil:checkout:" + first, JSON.stringify(input));
+  hydrate();
+  expect(canContinue(receipts()[0])).toBe(false);
+  forget(first);
+  remember(input);
+  const order = receipts()[0];
+  for (const state of ["mismatch", "refunded", "paid", "timeout", "network"] as const) {
+    expect(canContinue({ ...order, state })).toBe(false);
+  }
+  expect(canContinue({ ...order, created: Date.now() - 3600000 })).toBe(false);
+});
 
 beforeEach(() => {
   const data: Record<string, string> = {};

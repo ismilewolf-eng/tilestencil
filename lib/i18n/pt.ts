@@ -1,5 +1,15 @@
 // Brazilian Portuguese UI text, keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const PT: Record<string, string> = {
+  "TileStencil gallery": "Galeria do TileStencil",
+  "Your upload": "Sua imagem",
+  "Your text": "Seu texto",
+  "TileStencil sample": "Exemplo do TileStencil",
+  "Opening secure checkout…": "Abrindo o checkout seguro…",
+  "Checking payment. Do not pay again.": "Verificando o pagamento. Não pague novamente.",
+  "Checkout opened in a new tab.": "O pagamento abriu em outra aba.",
+  "Checkout did not open. Your browser may have blocked the new tab.": "O pagamento não abriu. Seu navegador pode ter bloqueado a nova aba.",
+  "Already paid? Check your payment status.": "Já pagou? Confira o status do pagamento.",
+  "Return to this browser after checkout. Need help? Email your payment email or order number.": "Volte a este navegador após o pagamento. Precisa de ajuda? Envie o e-mail usado no pagamento ou o número do pedido.",
   "Paid · Download {format}": "Pago · Baixar {format}",
   "Waiting for confirmation. Do not pay again.": "Aguardando confirmação. Não pague de novo.",
   "Paid. You can download again.": "Pago. Você pode baixar de novo.",

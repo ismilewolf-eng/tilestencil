@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { matches, remember, useReceipts, type LetterDraft } from "@/lib/waffo-recovery";
+import { handoff, matches, remember, useReceipts, type LetterDraft } from "@/lib/waffo-recovery";
 import { OrderStatus } from "./OrderRecovery";
 import { PaymentMarks } from "@/components/PaymentMarks";
 import { readFirstTouch, sourceTag } from "@/lib/attribution";
@@ -40,7 +40,7 @@ const isLocalPreview = () => ["localhost", "127.0.0.1"].includes(window.location
 export async function loadSvgPaymentConfig(): Promise<SvgPaymentConfig> {
   const failed: SvgPaymentConfig = isLocalPreview() ? { paid: false } : { paid: "unknown" };
   try {
-    const response = await fetch("/api/svg/config", { cache: "no-store" });
+    const response = await fetch("/api/svg/config", { cache: "no-store", referrerPolicy: "no-referrer" });
     if (!response.ok) return failed;
     const config = (await response.json()) as SvgPaymentConfig;
     return config.paid === true ? config : { paid: false };
@@ -78,6 +78,7 @@ export function SvgPaywall({
   locale,
   product = "svg",
   work, draft,
+  preview,
   sheetScope = "pattern",
   onPaid,
   onClose,
@@ -88,6 +89,7 @@ export function SvgPaywall({
   product?: Product;
   work: string;
   draft?: LetterDraft;
+  preview?: { src: string; name: string; source: "gallery" | "upload" | "text" | "sample"; size: string };
   sheetScope?: "pattern" | "image";
   onPaid: (orderId: string, product: Product) => void;
   onClose: () => void;
@@ -98,7 +100,7 @@ export function SvgPaywall({
   const t = (zh: string, en: string, vars?: Record<string, string | number>) => tr(locale, zh, en, vars);
   const [starting, setStarting] = useState(false);
   const [failure, setFailure] = useState(false);
-  const order = useReceipts().find(item => !item.refunded && matches(item, product, work));
+  const order = useReceipts().find(item => matches(item, product, work));
   useEffect(() => {
     if (order?.state === "paid") onClose();
   }, [order?.state, onClose]);
@@ -116,18 +118,14 @@ export function SvgPaywall({
     try { tab = window.open("", "_blank"); } catch {}
     try {
       const response = await fetch("/api/svg/waffo-session", {
+        referrerPolicy: "no-referrer",
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source: sourceTag(readFirstTouch(), path), locale, product }),
       });
       if (!response.ok) throw new Error("session");
       const { ref, url } = await response.json();
       remember({ ref, url, work, path, draft, locale, product, created: Date.now() });
-      try {
-        if (tab && !tab.closed) {
-          tab.opener = null;
-          tab.location.href = url;
-        }
-      } catch {}
+      handoff(ref, tab);
     } catch {
       setFailure(true);
       try { tab?.close(); } catch {}
@@ -203,6 +201,21 @@ export function SvgPaywall({
           {t("关闭", "Close")}
         </button>
       </p>
+      {product === "svg" && preview && (
+        <div className="svg-purchase-preview">
+          <img src={preview.src} alt="" width={64} height={64} referrerPolicy="no-referrer" />
+          <div>
+            <strong>{preview.name}</strong>
+            <span>{({
+              gallery: t("本站图库", "TileStencil gallery"),
+              upload: t("你上传的图片", "Your upload"),
+              text: t("你的文字", "Your text"),
+              sample: t("本站示例", "TileStencil sample"),
+            })[preview.source]}</span>
+            <span>{preview.size}</span>
+          </div>
+        </div>
+      )}
       <p className="svg-paywall-note">
         {list
           ? t(
@@ -230,22 +243,22 @@ export function SvgPaywall({
       {config.clientId && <div ref={container} />}
       {config.waffo ? (
         <>
-          <button
+          {!order && <button
             type="button"
             className="svg-paywall-waffo"
             onClick={start}
-            disabled={starting || !!order || !work}
-            aria-label={t("用银行卡、Apple Pay、Google Pay 或微信支付付款", "Pay with a card, Apple Pay, Google Pay or WeChat Pay")}
+            disabled={starting || !work}
+            aria-label={starting ? undefined : t("用银行卡、Apple Pay、Google Pay 或微信支付付款", "Pay with a card, Apple Pay, Google Pay or WeChat Pay")}
           >
             {starting ? (
-              t("正在打开付款页…", "Opening checkout…")
+              t("正在打开安全结账页…", "Opening secure checkout…")
             ) : (
               <>
                 <PaymentMarks />
                 <span className="svg-paywall-waffo-label">{t("银行卡或钱包", "Card or wallet")}</span>
               </>
             )}
-          </button>
+          </button>}
           <p className="svg-paywall-by">{config.clientId ? t("由 PayPal 或 Waffo 处理付款", "Payments by PayPal or Waffo") : t("由 Waffo 处理付款", "Secure checkout by Waffo")}</p>
           {config.waffo.test ? <p className="svg-paywall-note">{t("（这个付款方式在测试模式，不会真实扣款）", "(This option is in test mode: no real charge.)")}</p> : null}
           {draft && !order && <p className="svg-paywall-note">{t("点击付款后，订单、文字、字体和版式只在本机保留 24 小时，可随时清除。作品不上传。", "Starting checkout saves recovery details, text, font and layout on this device for 24 hours. Clear them anytime. Your work is never uploaded.")}</p>}

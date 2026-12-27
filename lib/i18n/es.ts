@@ -1,5 +1,15 @@
 // Latin American Spanish UI text (tú, reads naturally in Mexico), keyed by the English text passed to tr(). Checked by tests/i18n.test.ts.
 export const ES: Record<string, string> = {
+  "TileStencil gallery": "Galería de TileStencil",
+  "Your upload": "Tu imagen",
+  "Your text": "Tu texto",
+  "TileStencil sample": "Ejemplo de TileStencil",
+  "Opening secure checkout…": "Abriendo el pago seguro…",
+  "Checking payment. Do not pay again.": "Verificando el pago. No vuelvas a pagar.",
+  "Checkout opened in a new tab.": "El pago se abrió en una pestaña nueva.",
+  "Checkout did not open. Your browser may have blocked the new tab.": "El pago no se abrió. Puede que tu navegador haya bloqueado la pestaña nueva.",
+  "Already paid? Check your payment status.": "¿Ya pagaste? Verifica el estado del pago.",
+  "Return to this browser after checkout. Need help? Email your payment email or order number.": "Vuelve a este navegador después de pagar. ¿Necesitas ayuda? Envía el correo de pago o el número de pedido.",
   "Paid · Download {format}": "Pagado · Descargar {format}",
   "Waiting for confirmation. Do not pay again.": "Esperando confirmación. No vuelvas a pagar.",
   "Paid. You can download again.": "Pagado. Puedes volver a descargar.",

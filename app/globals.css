@@ -1839,6 +1839,30 @@ select {
 .order-status strong { display: block; }
 .order-status > a, .order-status button { display: inline-flex; align-items: center; min-height: 44px; margin-right: 14px; color: #803a1d; }
 .order-status a { text-decoration: underline; }
+.order-status > .order-continue {
+  margin-top: 8px;
+  padding: 8px 14px;
+  color: white;
+  background: #93431e;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.order-status > .order-continue:hover { background: #763616; }
+.svg-paywall .order-status { width: 100%; margin-bottom: 0; padding: 10px 12px; }
+
+.svg-purchase-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.svg-purchase-preview img { flex: none; object-fit: contain; background: white; border-radius: 6px; }
+.svg-purchase-preview span { display: block; }
 
 .svg-paywall {
   display: grid;

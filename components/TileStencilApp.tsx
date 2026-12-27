@@ -459,7 +459,8 @@ export function TileStencilApp({
   const [fontId, setFont] = useState<StencilFontId>("stardos");
   const [identity, setIdentity] = useState<{ image: ExportImage; key: string }>();
   const restored = useRef(false);
-  const [image, setImage] = useState<ExportImage | null>(null);
+  const [image, setImage] = useState<(ExportImage & { galleryName?: string; sampleName?: string }) | null>(null);
+  const imageRequest = useRef(0);
   const startUnit = defaults?.unit ?? "cm";
   // Same conversion as switching units by hand, so 0.8 cm reads 0.315 in either way.
   const startValue = (cm: number): string => (startUnit === "cm" ? String(cm) : cleanNumber(fromMillimeters(cm * 10, startUnit), 3));
@@ -468,6 +469,7 @@ export function TileStencilApp({
   const [heightInput, setHeightInput] = useState(() => startValue(defaults?.heightCm ?? 20));
   const [keepAspectRatio, setKeepAspectRatio] = useState(true);
   const [paperSize, setPaperSize] = useState<PaperSize>(defaults?.paperSize ?? "a4");
+  const paperChosen = useRef(defaults?.paperSize !== undefined);
   const [orientation, setOrientation] = useState<PageOrientation>(defaults?.orientation ?? "portrait");
   const [marginInput, setMarginInput] = useState(() => startValue(0.8));
   const [overlapInput, setOverlapInput] = useState(() => startValue(0.5));
@@ -529,6 +531,7 @@ export function TileStencilApp({
   } : undefined;
   const localOrders = orders.filter(order => typeof window !== "undefined" && order.path === window.location.pathname && !order.refunded);
   function restore(data: LetterDraft) {
+    paperChosen.current = true;
     if (data.text !== letters || data.fontId !== fontId) setImage(null);
     setLetters(data.text);
     setFont(data.fontId);
@@ -655,11 +658,13 @@ export function TileStencilApp({
     setUnit(nextUnit);
   }
 
-  async function acceptImage(file: File | undefined): Promise<void> {
+  async function acceptImage(file: File | undefined, galleryName?: string): Promise<void> {
     if (!file) {
       return;
     }
 
+    const request = ++imageRequest.current;
+    setPaywallOpen(false);
     if (!supportedTypes.has(file.type)) {
       setFileError(t("只支持 JPG 和 PNG 文件。请重新选择图片。", "Only JPG and PNG files are supported. Choose another image."));
       return;
@@ -676,14 +681,24 @@ export function TileStencilApp({
         dataUrl,
         t("这个图片无法解码。请换一个 JPG 或 PNG。", "This image could not be decoded. Choose another JPG or PNG."),
       );
-      const nextImage = { dataUrl, name: file.name, ...dimensions };
+      if (request !== imageRequest.current) return;
+      const nextImage = { dataUrl, name: file.name, galleryName, ...dimensions };
+      if (!paperChosen.current && locale === "en" && route === "stencilGuide" && source === "image") {
+        paperChosen.current = true;
+        const query = new URLSearchParams(location.search);
+        const language = navigator.languages?.[0] ?? navigator.language;
+        if (!query.has("paper") && !query.has("paperSize") && !query.has("preset") &&
+          (language === "en-US" || language === "en-CA")) setPaperSize("letter");
+      }
       offer.dismiss();
+      setPaywallOpen(false);
       setImage(nextImage);
 
-      if (keepAspectRatio && Number(widthInput) > 0) {
-        setHeightInput(cleanNumber(Number(widthInput) / (dimensions.widthPx / dimensions.heightPx)));
+      if (keepAspectRef.current && Number(widthRef.current) > 0) {
+        setHeightInput(cleanNumber(Number(widthRef.current) / (dimensions.widthPx / dimensions.heightPx)));
       }
     } catch (error) {
+      if (request !== imageRequest.current) return;
       offer.dismiss();
       setImage(null);
       setFileError(getPlanError(error, t("无法读取这个文件。", "This file could not be read.")));
@@ -695,13 +710,19 @@ export function TileStencilApp({
     if (source !== "image") return;
     const design = new URLSearchParams(window.location.search).get("design");
     if (!design || !/^\/stencils\/[a-z0-9-]+\/[a-z0-9-]+\.png$/.test(design)) return;
-    void fetch(design)
-      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
-      .then((blob) => {
+    const request = ++imageRequest.current;
+    void Promise.all([fetch(design), import("@/lib/gallery")])
+      .then(async ([response, { GALLERY_CATEGORIES, designFiles }]) => {
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (request !== imageRequest.current) return;
+        const entry = GALLERY_CATEGORIES.flatMap(category => category.designs).find(item => designFiles(item).png === design);
         setRenderMode("template");
-        return acceptImage(new File([blob], design.split("/").pop() ?? "stencil.png", { type: "image/png" }));
+        return acceptImage(new File([blob], design.split("/").pop() ?? "stencil.png", { type: "image/png" }),
+          entry?.name[locale === "zh-CN" ? "zh" : "en"]);
       })
       .catch(() => undefined);
+    return () => { imageRequest.current++; };
     // Runs once on load; acceptImage reads the current size inputs itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -714,6 +735,7 @@ export function TileStencilApp({
 
   function acceptGeneratedImage(next: ExportImage | null): void {
     offer.dismiss();
+    setPaywallOpen(false);
     setImage(next);
     setStatus(null);
     const width = Number(widthRef.current);
@@ -733,6 +755,8 @@ export function TileStencilApp({
   }
 
   function resetImage(): void {
+    imageRequest.current++;
+    setPaywallOpen(false);
     offer.dismiss();
     setImage(null);
     setFileError(null);
@@ -743,8 +767,11 @@ export function TileStencilApp({
   }
 
   function applyPreset(preset: SamplePreset): void {
+    paperChosen.current = true;
+    imageRequest.current++;
+    setPaywallOpen(false);
     offer.dismiss();
-    setImage(preset.image);
+    setImage({ ...preset.image, sampleName: t(preset.label.zh, preset.label.en) });
     const targetWidth = fromMillimeters(preset.widthCm * 10, unit);
     const targetHeight = fromMillimeters(preset.heightCm * 10, unit);
     setWidthInput(cleanNumber(targetWidth));
@@ -1068,7 +1095,10 @@ export function TileStencilApp({
               <div className="input-grid two-up">
                 <label>
                   <span>{t("纸张规格", "Paper size")}</span>
-                  <select value={paperSize} onChange={(event) => setPaperSize(event.target.value as PaperSize)}>
+                  <select value={paperSize} onChange={(event) => {
+                    paperChosen.current = true;
+                    setPaperSize(event.target.value as PaperSize);
+                  }}>
                     <option value="a4">A4 · 210 × 297 mm</option>
                     <option value="a3">A3 · 297 × 420 mm</option>
                     <option value="letter">{t("US Letter · 8.5 × 11 in", "US Letter · 8.5 × 11 in")}</option>
@@ -1261,8 +1291,15 @@ export function TileStencilApp({
                   {sheetBusy ? t("正在生成整张版 PDF…", "Making the one-sheet PDF…") : sheetPaid ? <DownloadLabel locale={locale} format="PDF" /> : t("再次下载打印店整张版 PDF", "Download the one-sheet print-shop PDF again")}
                 </button>
               ) : null}
-              {paywallOpen && svgPayment?.paid === true ? (
+              {paywallOpen && svgPayment?.paid === true && image ? (
                 <SvgPaywall
+                  key={paywallProduct + ":" + work}
+                  preview={paywallProduct === "svg" ? {
+                    src: stencilBuild?.previewUrl ?? image.dataUrl,
+                    name: source === "text" ? letters : image.galleryName ?? image.sampleName ?? image.name,
+                    source: source === "text" ? "text" : image.galleryName ? "gallery" : image.sampleName ? "sample" : "upload",
+                    size: [widthInput, heightInput].map(value => localDecimal(locale, value)).join(" × ") + " " + unit,
+                  } : undefined}
                   work={work} draft={draft}
                   product={paywallProduct} sheetScope="image"
                   config={svgPayment}

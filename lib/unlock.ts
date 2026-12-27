@@ -49,23 +49,30 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const timedKey = (slug: string) => `tilestencil:paid:${slug}`;
 
 /** A purchase that lasts 7 days in this browser (list tools: people come back to print more). */
-export function hasTimed(slug: string, now = Date.now()): boolean {
+export function timedPass(slug: string, now = Date.now()): { orderId: string; ref?: string; until: number } | null {
   try {
-    const until = Number(JSON.parse(window.localStorage.getItem(timedKey(slug)) ?? "{}").until);
-    return Number.isFinite(until) && until > now;
+    const pass = JSON.parse(window.localStorage.getItem(timedKey(slug)) ?? "{}");
+    return pass.orderId && Number.isFinite(pass.until) && pass.until > now ? pass : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function grantTimed(slug: string, orderId: string, now = Date.now()): void {
+export function hasTimed(slug: string, now = Date.now()): boolean {
+  return timedPass(slug, now) !== null;
+}
+
+export function grantTimed(slug: string, orderId: string, now = Date.now(), ref?: string): number {
+  const until = now + WEEK_MS;
   try {
     const previous = JSON.parse(window.localStorage.getItem(timedKey(slug)) ?? "{}");
-    if (previous.orderId === orderId) return;
-    window.localStorage.setItem(timedKey(slug), JSON.stringify({ orderId, until: now + WEEK_MS }));
+    if (previous.orderId === orderId) return previous.until;
+    window.localStorage.setItem(timedKey(slug), JSON.stringify({ orderId, until, ref }));
+    window.dispatchEvent(new Event(PACK_EVENT));
   } catch {
     // Private mode: the caller keeps its own unlocked state for this page view.
   }
+  return until;
 }
 
 export function revokePurchase(orderId: string, work: string) {

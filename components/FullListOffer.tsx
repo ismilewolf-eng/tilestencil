@@ -9,6 +9,7 @@ import { grantTimed, hasTimed, PACK_EVENT } from "@/lib/unlock";
 import { PostExportOffer } from "@/components/PostExportOffer";
 
 export interface ListAccess {
+  product: "list" | "placecard";
   /** Payment settings are known. */
   ready: boolean;
   slug: string;
@@ -24,22 +25,29 @@ export interface ListAccess {
 /** Whether this browser may download the full file of a list tool, and what it costs if not. */
 export function useListAccess(slug: string): ListAccess {
   const [config, setConfig] = useState<SvgPaymentConfig | null>(null);
-  const recovered = usePurchased("list", slug);
+  const product = slug === "place-cards" ? "placecard" : "list";
+  const recovered = usePurchased(product, slug);
   const [paid, setPaid] = useState(false);
   useEffect(() => {
     void paymentConfigOnce().then(setConfig);
     const read = () => setPaid(hasTimed(slug));
     read();
     window.addEventListener(PACK_EVENT, read);
+    window.addEventListener("storage", read);
+    window.addEventListener("focus", read);
     const clock = setInterval(read, 30000);
-    return () => { clearInterval(clock); window.removeEventListener(PACK_EVENT, read); };
+    return () => {
+      clearInterval(clock);
+      window.removeEventListener(PACK_EVENT, read);
+      window.removeEventListener("storage", read);
+      window.removeEventListener("focus", read);
+    };
   }, [slug]);
-  const price = config?.paid === true ? (config.list?.price ?? null) : null;
+  const price = config?.paid === true ? (config[product]?.price ?? null) : null;
   return {
-    slug, purchased: paid || recovered,
+    slug, product, purchased: paid || recovered,
     ready: config !== null,
-    // If the full file is not on sale here, nothing is held back.
-    unlimited: recovered || paid || (config !== null && config.paid !== "unknown" && price === null),
+    unlimited: recovered || paid || (product === "list" && config !== null && config.paid !== "unknown" && price === null),
     price,
     config,
     markPaid: (orderId) => {
@@ -68,7 +76,7 @@ export function FullListOffer({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  if (access.purchased && total > free) return <button className="primary-button export-button" type="button" data-delivery={"list:" + access.slug} onClick={onPaid}>
+  if (access.product === "list" && access.purchased && total > free) return <button className="primary-button export-button" type="button" data-delivery={"list:" + access.slug} onClick={onPaid}>
     Paid · Download full PDF again
   </button>;
   if (!access.ready || access.unlimited || access.price === null || total <= free) return null;
@@ -79,12 +87,12 @@ export function FullListOffer({
   const count = total.toLocaleString("en-US");
   return (
     <>
-      {offer && <PostExportOffer product="list" showKey={offer.showKey} onDismiss={offer.dismiss}
+      {offer && <PostExportOffer product={access.product} showKey={offer.showKey} onDismiss={offer.dismiss}
         kicker="FREE SAMPLE DOWNLOADED" title={`First ${free} ${noun} saved — unlock all ${count} in one PDF`}
         body="One payment unlocks unlimited exports in this browser for 7 days, so you can fix typos or update your list and reprint anytime."
         primary={{ label: `Download all ${count} ${noun}`, price: `$${access.price}`, onClick: openCheckout }}
         note="One-time payment · 7-day unlimited pass · 14-day refund guarantee" />}
-    <div className="print-shop" role="region" aria-label={`All ${total} ${noun}`}>
+    {!(access.product === "placecard" && offer?.showKey) && <div className="print-shop" role="region" aria-label={`All ${total} ${noun}`}>
       <p className="print-shop-title">
         Your list has {total.toLocaleString("en-US")} {noun}. The first {free} are free.
       </p>
@@ -102,16 +110,18 @@ export function FullListOffer({
         </span>
         <span className="pattern-svg-price">${access.price}</span>
       </button>
+    </div>}
       <PayDialog
         title={`All ${total.toLocaleString("en-US")} ${noun}, ready to print`}
         work={access.slug}
         config={access.config}
-        product="list"
+        product={access.product}
         locale="en"
-        onPaid={(orderId) => {
+        onPaid={(orderId, purchased) => {
+          if (purchased !== access.product) return;
           access.markPaid(orderId);
           dialog.current?.close();
-          onPaid();
+          if (access.product === "list") onPaid();
         }}
         dialog={dialog}
         open={open}
@@ -119,7 +129,6 @@ export function FullListOffer({
       >
         The free file has the first {free} {noun}. Paying unlocks the full list, any number of times, for 7 days in this browser.
       </PayDialog>
-    </div>
     </>
   );
 }

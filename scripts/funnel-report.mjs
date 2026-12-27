@@ -15,7 +15,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 const NAMESPACE_ID = process.env.TILESTENCIL_KV_ID || "9724b900c59d4c4e9d7eb610fee47115";
-const PRODUCTS = ["pack", "sheet", "svg", "list"];
+const PRODUCTS = ["pack", "sheet", "svg", "list", "placecard"];
 const EVENTS = ["free_pdf_export", "post_export_offer_shown", "paywall_open", "checkout_paypal_click", "checkout_waffo_click", "unlock_complete"];
 const WRANGLER_BIN = resolve(process.cwd(), "node_modules/wrangler/bin/wrangler.js");
 
@@ -31,7 +31,7 @@ function parseArgs(argv) {
     }
     else if (arg === "--product") {
       opts.product = argv[++i];
-      if (!["all", ...PRODUCTS].includes(opts.product)) throw new Error("Expected --product pack|sheet|svg|list|all");
+      if (!["all", ...PRODUCTS].includes(opts.product)) throw new Error("Expected --product pack|sheet|svg|list|placecard|all");
     }
     else if (arg === "--date" && argv[i + 1]) opts.date = argv[++i];
     else if (arg === "--route" && argv[i + 1]) opts.route = argv[++i].toLowerCase().replace(/\/+$/, "") || "/";

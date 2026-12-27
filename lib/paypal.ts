@@ -8,10 +8,11 @@
  *   PAYPAL_ENV                        "sandbox" (default) or "live"
  *   SVG_PAID                          "1" turns paid SVG on; anything else keeps SVG free
  *   SVG_PRICE_USD                     price per stencil, default "1.99"
+ *   PLACECARD_PRICE_USD              guest list PDF, default "4.99"
  *   PACK_PRICE_USD                    price of the Christmas pack (all Christmas SVGs), default "4.99"
  */
 
-import { waffoEnabled, waffoTestMode, type Product, type WaffoEnv } from "./waffo";
+import { placecardId, waffoEnabled, waffoTestMode, type Product, type WaffoEnv } from "./waffo";
 
 export interface PaymentEnv extends WaffoEnv {
   PAYPAL_ENABLED?: string;
@@ -23,6 +24,7 @@ export interface PaymentEnv extends WaffoEnv {
   PACK_PRICE_USD?: string;
   SHEET_PRICE_USD?: string;
   LIST_PRICE_USD?: string;
+  PLACECARD_PRICE_USD?: string;
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -63,8 +65,19 @@ export function listEnabled(env: PaymentEnv): boolean {
   return paidEnabled(env) && (!waffoEnabled(env) || Boolean(env.WAFFO_LIST_PRODUCT_ID));
 }
 
+export const DEFAULT_PLACECARD_PRICE = "4.99";
+
+export function placecardPrice(env: PaymentEnv): string {
+  const value = Number(env.PLACECARD_PRICE_USD ?? DEFAULT_PLACECARD_PRICE);
+  return Number.isFinite(value) && value >= 0.5 && value <= 100 ? value.toFixed(2) : DEFAULT_PLACECARD_PRICE;
+}
+
+export function placecardEnabled(env: PaymentEnv): boolean {
+  return paidEnabled(env) && (!waffoEnabled(env) || Boolean(placecardId(env)));
+}
+
 export const priceFor = (env: PaymentEnv, product: Product) =>
-  product === "pack" ? packPrice(env) : product === "sheet" ? sheetPrice(env) : product === "list" ? listPrice(env) : price(env);
+  ({ svg: price, pack: packPrice, sheet: sheetPrice, list: listPrice, placecard: placecardPrice })[product](env);
 
 /** Offered only when every checkout row can sell it: with Waffo on, that needs its own Waffo product. */
 export function sheetEnabled(env: PaymentEnv): boolean {
@@ -72,18 +85,19 @@ export function sheetEnabled(env: PaymentEnv): boolean {
 }
 
 export const offered = (env: PaymentEnv, product: Product) =>
-  product === "pack" ? packEnabled(env) : product === "sheet" ? sheetEnabled(env) : product === "list" ? listEnabled(env) : paidEnabled(env);
+  ({ svg: paidEnabled, pack: packEnabled, sheet: sheetEnabled, list: listEnabled, placecard: placecardEnabled })[product](env);
 
 const DESCRIPTION: Record<Product, string> = {
   svg: "TileStencil cut-ready SVG stencil export",
   pack: "TileStencil Christmas SVG pack",
   sheet: "TileStencil print-shop pattern PDF",
+  placecard: "TileStencil place card full guest list PDF",
   list: "TileStencil full print file (labels or tickets)",
 };
 
 /**
  * The pack is offered only when every checkout row can sell it: with Waffo on, that needs its
- * own Waffo product. A pack at the single-SVG price could not be told apart, so it is off then too.
+ * own Waffo product. Keep the existing single-SVG price exclusion for the pack.
  */
 export function packEnabled(env: PaymentEnv): boolean {
   return paidEnabled(env) && packPrice(env) !== price(env) && (!waffoEnabled(env) || Boolean(env.WAFFO_PACK_PRODUCT_ID));
@@ -111,6 +125,7 @@ export function publicConfig(env: PaymentEnv) {
     ...(waffoEnabled(env) ? { waffo: { test: waffoTestMode(env) } } : {}),
     ...(packEnabled(env) ? { pack: { price: packPrice(env) } } : {}),
     ...(sheetEnabled(env) ? { sheet: { price: sheetPrice(env) } } : {}),
+    ...(placecardEnabled(env) ? { placecard: { price: placecardPrice(env) } } : {}),
     ...(listEnabled(env) ? { list: { price: listPrice(env) } } : {}),
   };
 }
@@ -158,7 +173,7 @@ export type CaptureResult = { ok: true; orderId: string; product: Product } | { 
  * Capture the approved order and accept it only if PayPal reports the money as
  * captured for the expected amount. The browser's word that it "paid" is never trusted.
  */
-export async function captureOrder(env: PaymentEnv, orderId: string, fetchImpl: Fetch = fetch): Promise<CaptureResult> {
+export async function captureOrder(env: PaymentEnv, orderId: string, fetchImpl: Fetch = fetch, expected?: Product): Promise<CaptureResult> {
   if (!/^[A-Z0-9]{8,32}$/.test(orderId)) return { ok: false, reason: "bad order id" };
   const token = await accessToken(env, fetchImpl);
   const response = await fetchImpl(`${apiBase(env)}/v2/checkout/orders/${orderId}/capture`, {
@@ -172,21 +187,21 @@ export async function captureOrder(env: PaymentEnv, orderId: string, fetchImpl: 
   };
   // A second capture of the same order means it was already paid (e.g. a retried request).
   if (!response.ok && body.details?.some((d) => d.issue === "ORDER_ALREADY_CAPTURED")) {
-    return verifyOrder(env, orderId, token, fetchImpl);
+    return verifyOrder(env, orderId, token, fetchImpl, expected);
   }
   if (!response.ok) return { ok: false, reason: `capture ${response.status}` };
-  return checkCaptured(env, orderId, body);
+  return checkCaptured(env, orderId, body, expected);
 }
 
-async function verifyOrder(env: PaymentEnv, orderId: string, token: string, fetchImpl: Fetch): Promise<CaptureResult> {
+async function verifyOrder(env: PaymentEnv, orderId: string, token: string, fetchImpl: Fetch, expected?: Product): Promise<CaptureResult> {
   const response = await fetchImpl(`${apiBase(env)}/v2/checkout/orders/${orderId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) return { ok: false, reason: `lookup ${response.status}` };
-  return checkCaptured(env, orderId, await response.json());
+  return checkCaptured(env, orderId, await response.json(), expected);
 }
 
-function checkCaptured(env: PaymentEnv, orderId: string, body: unknown): CaptureResult {
+function checkCaptured(env: PaymentEnv, orderId: string, body: unknown, expected?: Product): CaptureResult {
   const order = body as {
     status?: string;
     purchase_units?: Array<{ reference_id?: string; payments?: { captures?: Array<{ status?: string; amount?: { value?: string; currency_code?: string } }> } }>;
@@ -194,15 +209,13 @@ function checkCaptured(env: PaymentEnv, orderId: string, body: unknown): Capture
   const capture = order.purchase_units?.[0]?.payments?.captures?.[0];
   if (order.status !== "COMPLETED" || capture?.status !== "COMPLETED") return { ok: false, reason: "not completed" };
   if (capture.amount?.currency_code !== "USD") return { ok: false, reason: "amount mismatch" };
-  // We wrote reference_id when creating the order, so it names the product; the captured amount must still be that product's price.
-  if (order.purchase_units?.[0]?.reference_id === "sheet") {
-    return sheetEnabled(env) && capture.amount?.value === sheetPrice(env) ? { ok: true, orderId, product: "sheet" } : { ok: false, reason: "amount mismatch" };
+  // Only legacy single SVG orders can lack a reference. The pack and place cards share a price.
+  const product = order.purchase_units?.[0]?.reference_id ?? "svg";
+  if (expected && product !== expected) return { ok: false, reason: "product mismatch" };
+  if (product !== "svg" && product !== "sheet" && product !== "list" && product !== "pack" && product !== "placecard") {
+    return { ok: false, reason: "unknown product" };
   }
-  if (order.purchase_units?.[0]?.reference_id === "list") {
-    return listEnabled(env) && capture.amount?.value === listPrice(env) ? { ok: true, orderId, product: "list" } : { ok: false, reason: "amount mismatch" };
-  }
-  // Otherwise the amount PayPal captured decides what was bought; the browser's claim is not used.
-  if (packEnabled(env) && capture.amount?.value === packPrice(env)) return { ok: true, orderId, product: "pack" };
-  if (capture.amount?.value !== price(env)) return { ok: false, reason: "amount mismatch" };
-  return { ok: true, orderId, product: "svg" };
+  return offered(env, product) && capture.amount.value === priceFor(env, product)
+    ? { ok: true, orderId, product }
+    : { ok: false, reason: "amount mismatch" };
 }

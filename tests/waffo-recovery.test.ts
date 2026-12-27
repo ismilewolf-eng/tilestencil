@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { canContinue, checkoutView, checkReceipt, continuing, fingerprint, forget, handoff, hydrate, lifetime, matches, receipts, remember } from "../lib/waffo-recovery";
+import { canContinue, checkoutView, checkReceipt, continuing, fingerprint, forget, handoff, hydrate, lifetime, matches, receipts, remember, verifyPlaceCardPass } from "../lib/waffo-recovery";
 import { grantTimed, hasTimed } from "../lib/unlock";
 
 const first = "ts_" + "1".repeat(32);
@@ -178,6 +178,38 @@ it("expires recovery in 24 hours and never extends a list purchase", async () =>
   expect(Object.keys(localStorage)).toHaveLength(1);
   grantTimed("tickets", paid.orderId);
   expect(hasTimed("tickets", input.created + lifetime * 7)).toBe(false);
+});
+
+const placeCard = { ...input, product: "placecard", work: "place-cards", path: "/place-card-template", locale: "en" } as const;
+
+it.each(["list", "pack", "sheet", "svg"])("rejects %s for the place card pass", async product => {
+  remember(placeCard);
+  vi.stubGlobal("fetch", async () => Response.json({ ...paid, product }));
+  await checkReceipt(first);
+  expect(receipts()[0].state).toBe("mismatch");
+  expect(hasTimed(placeCard.work)).toBe(false);
+  expect(await verifyPlaceCardPass()).toBe(false);
+});
+
+it("checks only ref for late place card refunds and never extends the seven-day pass", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(placeCard.created);
+  remember(placeCard);
+  window.dispatchEvent = vi.fn();
+  const request = vi.fn(async () => Response.json({ ...paid, product: "placecard" }));
+  vi.stubGlobal("fetch", request);
+  await checkReceipt(first);
+  expect(hasTimed("place-cards")).toBe(true);
+  expect(hasTimed("address-labels")).toBe(false);
+  vi.setSystemTime(placeCard.created + 2 * lifetime);
+  await checkReceipt(first);
+  expect(receipts()).toHaveLength(0);
+  expect(await verifyPlaceCardPass()).toBe(true);
+  expect(request).toHaveBeenLastCalledWith("/api/svg/waffo-status", expect.objectContaining({ body: JSON.stringify({ ref: first }) }));
+  expect(hasTimed(placeCard.work, placeCard.created + 7 * lifetime)).toBe(false);
+  request.mockResolvedValueOnce(Response.json({ ok: false, reason: "refunded" }));
+  expect(await verifyPlaceCardPass()).toBe(false);
+  expect(hasTimed(placeCard.work)).toBe(false);
 });
 
 it("returns a localized verification step instead of assuming payment", () => {

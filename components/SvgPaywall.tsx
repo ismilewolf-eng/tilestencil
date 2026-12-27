@@ -11,7 +11,7 @@ import type { Product } from "@/lib/waffo";
 
 export type SvgPaymentConfig =
   | { paid: false }
-  | { paid: true; clientId?: string; price: string; currency: string; sandbox?: boolean; waffo?: { test: boolean }; pack?: { price: string }; sheet?: { price: string }; list?: { price: string } }
+  | { paid: true; clientId?: string; price: string; currency: string; sandbox?: boolean; waffo?: { test: boolean }; pack?: { price: string }; sheet?: { price: string }; list?: { price: string }; placecard?: { price: string } }
   /** The check failed on the live site: do not hand out the paid export, ask for a refresh. */
   | { paid: "unknown" };
 
@@ -136,8 +136,8 @@ export function SvgPaywall({
   }
   const pack = product === "pack";
   const sheet = product === "sheet";
-  const list = product === "list";
-  const shownPrice = pack ? (config.pack?.price ?? config.price) : sheet ? (config.sheet?.price ?? config.price) : list ? (config.list?.price ?? config.price) : config.price;
+  const list = product === "list" || product === "placecard";
+  const shownPrice = product === "svg" ? config.price : config[product]?.price ?? config.price;
 
   useEffect(() => {
     if (!trackedOpen.current) {
@@ -169,12 +169,12 @@ export function SvgPaywall({
             const response = await fetch("/api/svg/capture", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ orderId: orderID }),
+              body: JSON.stringify({ orderId: orderID, product }),
             });
             const result = (await response.json().catch(() => ({ ok: false }))) as { ok: boolean; product?: Product };
-            if (result.ok) {
-              trackFunnelEvent("unlock_complete", undefined, undefined, result.product ?? product);
-              onPaid(orderID, result.product ?? "svg");
+            if (result.ok && result.product === product) {
+              trackFunnelEvent("unlock_complete", undefined, undefined, result.product);
+              onPaid(orderID, result.product);
             }
             else setMessage(t("付款没有确认成功，没有扣款请重试；已扣款请发邮件联系我们。", "The payment could not be confirmed. If you were charged, email us and we will sort it out."));
           },
@@ -194,7 +194,7 @@ export function SvgPaywall({
   }, []);
 
   return (
-    <div className="svg-paywall" role="dialog" aria-label={t("购买 SVG", "Buy SVG")}>
+    <div className="svg-paywall" role="dialog" aria-label={product === "placecard" ? "Buy guest list PDF" : t("购买 SVG", "Buy SVG")}>
       <p className="svg-paywall-title">
         <strong>{list ? t("完整打印文件 · ${price}", "Full print file · ${price}", { price: shownPrice }) : sheet ? t("打印店整张版 PDF · ${price}", "Print-shop PDF · ${price}", { price: shownPrice }) : pack ? t("圣诞全套 SVG · ${price}", "Christmas SVG pack · ${price}", { price: shownPrice }) : t("可切割 SVG · ${price}", "Cut-ready SVG · ${price}", { price: shownPrice })}</strong>
         <button type="button" className="text-button" onClick={onClose}>

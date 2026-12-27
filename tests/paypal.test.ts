@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureOrder, createOrder, paidEnabled, price, publicConfig, type PaymentEnv } from "@/lib/paypal";
+import { placecardPrice, placecardEnabled, captureOrder, createOrder, paidEnabled, price, publicConfig, type PaymentEnv } from "@/lib/paypal";
 
 const env: PaymentEnv = { PAYPAL_ENABLED: "1", PAYPAL_CLIENT_ID: "cid", PAYPAL_SECRET: "shh", SVG_PAID: "1", SVG_PRICE_USD: "2.99" };
 
@@ -98,5 +98,40 @@ describe("captureOrder", () => {
       "/v2/checkout/orders/ORDER123ABC": { body: completed() },
     });
     expect(await captureOrder(env, "ORDER123ABC", fetchImpl)).toEqual({ ok: true, orderId: "ORDER123ABC", product: "svg" });
+  });
+});
+
+describe("place card orders", () => {
+  it("keeps its own price and availability", () => {
+    expect(placecardEnabled({})).toBe(false);
+    expect(publicConfig(env)).toMatchObject({ placecard: { price: "4.99" } });
+    for (const value of ["", "abc", "0.49", "101", "Infinity"]) {
+      expect(placecardPrice({ PLACECARD_PRICE_USD: value })).toBe("4.99");
+    }
+    expect(placecardPrice({ PLACECARD_PRICE_USD: "6" })).toBe("6.00");
+  });
+
+  it("creates a dedicated reference and description", async () => {
+    const { fetchImpl, calls } = fakePaypal({ "/v2/checkout/orders": { body: { id: "ORDER123ABC" } } });
+    await createOrder(env, fetchImpl, "", "placecard");
+    expect(JSON.parse(String(calls[1].init?.body)).purchase_units[0]).toMatchObject({
+      reference_id: "placecard", description: "TileStencil place card full guest list PDF",
+      amount: { value: "4.99", currency_code: "USD" },
+    });
+  });
+
+  it("cannot use the price to infer either same-priced product", async () => {
+    async function run(value: string, reference_id?: string, expected?: "pack" | "placecard") {
+      const body = completed(value);
+      Object.assign(body.purchase_units[0], { reference_id });
+      return captureOrder(env, "ORDER123ABC", fakePaypal({ "/capture": { body } }).fetchImpl, expected);
+    }
+    expect(await run("4.99", "placecard")).toMatchObject({ ok: true, product: "placecard" });
+    expect(await run("4.99", "pack")).toMatchObject({ ok: true, product: "pack" });
+    expect((await run("4.99", "pack", "placecard")).ok).toBe(false);
+    expect((await run("4.99", "placecard", "pack")).ok).toBe(false);
+    expect((await run("4.99")).ok).toBe(false);
+    expect((await run("4.99", "other")).ok).toBe(false);
+    expect((await run("2.99", "placecard")).ok).toBe(false);
   });
 });

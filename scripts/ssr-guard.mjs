@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * SSR guard: byte-compare the static HTML crawlers receive, before vs after a change.
- * Usage: node scripts/ssr-guard.mjs <baselineOut> <candidateOut> [--allow a.html,zh/b.html]
+ * Usage: node scripts/ssr-guard.mjs <baselineOut> <candidateOut> [--allow a.html,zh/b.html] [--allow-added new.html]
  * Strips only build-hash noise: non-JSON-LD <script> blocks, preload/modulepreload/prefetch links,
  * and /_next/static/ hashed paths. Everything else (title, meta, JSON-LD, headings, text, links) must match byte for byte.
  */
@@ -11,11 +11,13 @@ import { join } from "node:path";
 const args = process.argv.slice(2);
 const [baseDir, candDir] = args;
 if (!baseDir || !candDir || !existsSync(baseDir) || !existsSync(candDir)) {
-  console.error("Usage: node scripts/ssr-guard.mjs <baselineOut> <candidateOut> [--allow a.html,b.html]");
+  console.error("Usage: node scripts/ssr-guard.mjs <baselineOut> <candidateOut> [--allow a.html,b.html] [--allow-added new.html]");
   process.exit(2);
 }
 const allowAt = args.indexOf("--allow");
 const allow = new Set(allowAt >= 0 && args[allowAt + 1] ? args[allowAt + 1].split(",").map(s => s.trim()) : []);
+const addedAt = args.indexOf("--allow-added");
+const allowedAdded = new Set(addedAt >= 0 && args[addedAt + 1] ? args[addedAt + 1].split(",").map(s => s.trim()) : []);
 const PROTECTED = ["index.html", "photo-to-stencil.html", "free-stencils/halloween.html", "cricut-stencil-maker.html",
   "rasterbator-alternative.html", "print-image-on-multiple-pages.html", "raffle-ticket-template.html",
   "christmas-stocking-pattern.html", "gingerbread-house-template.html", "christmas-tree-skirt-pattern.html",
@@ -50,6 +52,10 @@ const candFiles = new Set(walk(candDir));
 let failed = false;
 const changed = [];
 for (const f of [...new Set([...baseFiles, ...candFiles])].sort()) {
+  if (!baseFiles.has(f) && allowedAdded.has(f) && !PROTECTED.includes(f)) {
+    console.log(`ADDED ${f} (allowed)`);
+    continue;
+  }
   if (!baseFiles.has(f) || !candFiles.has(f)) { console.log(`${baseFiles.has(f) ? "REMOVED" : "ADDED"} ${f}`); failed = true; continue; }
   const a = normalize(readFileSync(join(baseDir, f), "utf8"));
   const b = normalize(readFileSync(join(candDir, f), "utf8"));

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { onRequestPost as waffoStatus } from "../functions/api/svg/waffo-status";
+import { describe, expect, it, vi } from "vitest";
 import { publicConfig } from "@/lib/paypal";
-import { checkOrder, createCheckout, isWaffoRef, signedPost, verifyWebhook, waffoEnabled, waffoLanguage, type WaffoEnv } from "@/lib/waffo";
+import { asProduct, checkOrder, createCheckout, isWaffoRef, signedPost, verifyWebhook, waffoEnabled, waffoLanguage, type WaffoEnv } from "@/lib/waffo";
 
 async function keyPair() {
   const pair = await crypto.subtle.generateKey(
@@ -162,6 +163,39 @@ describe("Waffo-only checkout", () => {
       const response = await handler({ env, request: new Request("https://example.test", { method: "POST" }) });
       expect(response.status).toBe(503);
       expect(await response.json()).toEqual({ error: "PayPal disabled" });
+    }
+  });
+});
+
+describe("Waffo guest lists", () => {
+  const base = { ...ids, WAFFO_PRIVATE_KEY: "key", SVG_PAID: "1", WAFFO_PACK_PRODUCT_ID: "PROD_pack" };
+  it.each([undefined, "", " ", "PROD_pack", ids.WAFFO_PRODUCT_ID])("requires a dedicated product ID (%s)", async id => {
+    const env = { ...base, WAFFO_PLACECARD_PRODUCT_ID: id };
+    expect(offered(env, "placecard")).toBe(false);
+    expect(publicConfig(env)).not.toHaveProperty("placecard");
+    expect(offered(env, "pack")).toBe(true);
+    const mock = fakeWaffo({});
+    await expect(createCheckout(env, { product: "placecard", language: "en", returnUrl: "https://example.test" }, mock.fetchImpl))
+      .rejects.toThrow("not configured");
+    expect(mock.calls).toHaveLength(0);
+  });
+  it("sends and verifies the guest-list product ID independently of the pack", async () => {
+    expect(asProduct("placecard")).toBe("placecard");
+    const env = { ...base, WAFFO_PRIVATE_KEY: (await keyPair()).base64, WAFFO_PLACECARD_PRODUCT_ID: "PROD_cards" };
+    const mock = fakeWaffo({ checkoutUrl: "https://example.test/checkout" });
+    expect(publicConfig(env)).toMatchObject({ placecard: { price: "4.99" } });
+    await createCheckout(env, { product: "placecard", language: "en", returnUrl: "https://example.test" }, mock.fetchImpl);
+    expect(JSON.parse(String(mock.calls[0].init.body)).productId).toBe("PROD_cards");
+    const run = (id: string) => checkOrder(env, REF, fakeWaffo({ onetimeOrders: [order({ onetimeProduct: { id } })] }).fetchImpl);
+    expect(await run("PROD_cards")).toMatchObject({ ok: true, product: "placecard" });
+    expect(await run("PROD_pack")).toMatchObject({ ok: true, product: "pack" });
+    expect((await run("PROD_unknown")).ok).toBe(false);
+    vi.stubGlobal("fetch", fakeWaffo({ onetimeOrders: [order({ onetimeProduct: { id: "PROD_pack" } })] }).fetchImpl);
+    try {
+      const request = new Request("https://example.test", { method: "POST", body: JSON.stringify({ ref: REF, product: "placecard" }) });
+      expect(await (await waffoStatus({ env, request })).json()).toEqual({ ok: false, reason: "mismatch" });
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

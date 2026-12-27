@@ -4,7 +4,7 @@ import type { Locale } from "./locale";
 import type { MeasurementUnit, PageOrientation, PaperSize } from "./geometry";
 import type { RenderMode } from "./pdf-export";
 import type { StencilFontId } from "@/components/LetterStencilSource";
-import { grantPack, grantTimed, revokePurchase } from "./unlock";
+import { grantPack, grantTimed, revokePurchase, timedPass } from "./unlock";
 import { trackFunnelEvent } from "./funnel";
 
 export type LetterDraft = {
@@ -137,6 +137,33 @@ function setState(ref: string, state: Receipt["state"]) {
   publish(orders.map(order => order.ref === ref ? { ...order, state } : order));
 }
 
+async function fetchStatus(ref: string, signal: AbortSignal): Promise<WaffoStatus> {
+  const response = await fetch("/api/svg/waffo-status", {
+    referrerPolicy: "no-referrer",
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref }), signal,
+  });
+  if (!response.ok) throw new Error("status");
+  return response.json();
+}
+
+export async function verifyPlaceCardPass() {
+  const work = "place-cards";
+  const pass = timedPass(work);
+  const receipt = orders.find(order => matches(order, "placecard", work) && order.state === "paid");
+  const ref = pass?.ref ?? receipt?.ref;
+  if (!ref) return Boolean(pass);
+  const result = await fetchStatus(ref, AbortSignal.timeout(12000));
+  const orderId = pass?.orderId ?? receipt?.orderId;
+  if (result.ok && result.product === "placecard" && result.orderId === orderId) {
+    return pass ? timedPass(work)?.orderId === orderId : orders.some(order => order.ref === ref && order.state === "paid");
+  }
+  if (!result.ok && result.reason === "refunded" && orderId) {
+    revokePurchase(orderId, work);
+    if (receipt?.ref === ref) save({ ...receipt, refunded: true, url: undefined }, "refunded");
+  }
+  return false;
+}
+
 export async function checkReceipt(ref: string, auto = false, explicit = false, focused = !auto) {
   const order = orders.find(item => item.ref === ref);
   if (!order || order.refunded) return;
@@ -154,12 +181,7 @@ export async function checkReceipt(ref: string, auto = false, explicit = false, 
   active.set(ref, controller);
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch("/api/svg/waffo-status", {
-      referrerPolicy: "no-referrer",
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref }), signal: controller.signal,
-    });
-    if (!response.ok) throw new Error("status");
-    const result: WaffoStatus = await response.json();
+    const result = await fetchStatus(ref, controller.signal);
     const current = orders.find(item => item.ref === ref);
     if (!current || current.refunded || active.get(ref) !== controller) return;
     if (!result.ok) {
@@ -179,6 +201,7 @@ export async function checkReceipt(ref: string, auto = false, explicit = false, 
     else if (current.state !== "paid") setState(ref, "paid");
     if (current.product === "pack") grantPack(result.orderId);
     if (current.product === "list") grantTimed(current.work, result.orderId, confirmed);
+    if (current.product === "placecard") grantTimed(current.work, result.orderId, confirmed, ref);
     if (!current.orderId) trackFunnelEvent("unlock_complete", current.path, undefined, result.product);
   } catch {
     if (active.get(ref) === controller) setState(ref, controller.signal.aborted ? "timeout" : "network");

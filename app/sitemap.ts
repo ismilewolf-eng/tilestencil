@@ -43,6 +43,7 @@ const routes: Array<{
   { route: "gingerbreadHouse", changeFrequency: "monthly", priority: 0.9 },
   { route: "treeSkirt", changeFrequency: "monthly", priority: 0.9 },
   { route: "gingerbreadMan", changeFrequency: "monthly", priority: 0.9 },
+  { route: "placeCards", changeFrequency: "monthly", priority: 0.9 },
   { route: "addressLabels", changeFrequency: "monthly", priority: 0.9 },
   { route: "avery5395", changeFrequency: "monthly", priority: 0.9 },
   { route: "avery5366", changeFrequency: "monthly", priority: 0.9 },

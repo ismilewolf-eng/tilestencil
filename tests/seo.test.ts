@@ -62,6 +62,7 @@ describe("SEO metadata routes", () => {
       (SITE_URL + "/gingerbread-house-template"),
       (SITE_URL + "/christmas-tree-skirt-pattern"),
       (SITE_URL + "/gingerbread-man-template"),
+      (SITE_URL + "/place-card-template"),
       (SITE_URL + "/address-label-template"),
       (SITE_URL + "/avery-5395-template"),
       (SITE_URL + "/avery-5366-template"),

@@ -19,7 +19,7 @@ export const FUNNEL_EVENTS = [
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
-export const FUNNEL_PRODUCTS = ["svg", "pack", "sheet", "list"] as const;
+export const FUNNEL_PRODUCTS = ["svg", "pack", "sheet", "list", "placecard"] as const;
 export type FunnelProduct = (typeof FUNNEL_PRODUCTS)[number];
 
 export function isFunnelProduct(value: unknown): value is FunnelProduct {

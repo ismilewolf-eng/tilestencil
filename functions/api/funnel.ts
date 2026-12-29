@@ -1,4 +1,4 @@
-import { cleanFunnelRoute, funnelKey, isAllowedFunnelOrigin, isFunnelDevice, isFunnelEvent, isFunnelProduct, utcDateString } from "../../lib/funnel";
+import { cleanFunnelRoute, funnelKey, isAllowedFunnelOrigin, isFunnelDevice, isFunnelEvent, isFunnelProduct, isFunnelSource, utcDateString } from "../../lib/funnel";
 
 import { hasPage, localizedPath, siteRoutes, type Locale } from "../../lib/locale";
 
@@ -29,7 +29,7 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
     return Response.json({ ok: false }, { status: 503, headers: { "cache-control": "no-store" } });
   }
 
-  type Payload = { event?: unknown; route?: unknown; device?: unknown; product?: unknown };
+  type Payload = { event?: unknown; route?: unknown; device?: unknown; product?: unknown; source?: unknown };
   let body: Payload;
   try {
     const raw = await request.text();
@@ -49,13 +49,16 @@ export async function onRequestPost({ env, request }: Context): Promise<Response
   if (body.device !== undefined && !isFunnelDevice(body.device)) {
     return Response.json({ ok: false, reason: "invalid_device" }, { status: 400, headers: { "cache-control": "no-store" } });
   }
-  if (Object.keys(body).some(field => !["event", "route", "device", "product"].includes(field))) {
+  if (Object.keys(body).some(field => !["event", "route", "device", "product", "source"].includes(field))) {
     return Response.json({ ok: false, reason: "invalid_field" }, { status: 400 });
   }
   if (body.product !== undefined && (!isFunnelProduct(body.product) || !isFunnelDevice(body.device))) {
     return Response.json({ ok: false, reason: "invalid_product" }, { status: 400 });
   }
-  const key = funnelKey(utcDateString(), route, body.event, body.device, body.product);
+  if (body.source !== undefined && (!isFunnelSource(body.source) || !isFunnelDevice(body.device))) {
+    return Response.json({ ok: false, reason: "invalid_source" }, { status: 400 });
+  }
+  const key = funnelKey(utcDateString(), route, body.event, body.device, body.product, body.source);
   const currentRaw = await env.REQUESTS.get(key);
   const current = currentRaw ? Number.parseInt(currentRaw, 10) : 0;
   const next = Number.isFinite(current) && current > 0 ? current + 1 : 1;

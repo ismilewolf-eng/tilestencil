@@ -65,6 +65,11 @@ const faqItems = [
     answer:
       "Yes, 1-100 free: up to 100 tickets at a time are free as a raffle tickets with numbers PDF, with no sign-up and no watermark. Use the 100 (Free) preset or type any count from 1 to 100. For a bigger run (such as 250, 500, or 1,000 tickets), the full PDF is a one-time $2.99, which covers the tool for 7 days so you can change the details and print again.",
   },
+  {
+    question: "What is the cheapest way to print 500 sequentially numbered raffle tickets at home?",
+    answer:
+      "Instead of ordering printed raffle books for $40–$90+ and waiting for shipping, or typing numbers by hand in Word or Canva, TileStencil generates a print-ready 500-ticket PDF (numbered 001 to 500 on both ticket and stub, 63 sheets) in seconds for a one-time $2.99 (7-day pass) with no sign-up and no subscription. Runs up to 100 tickets are completely free.",
+  },
 ];
 
 export default function RaffleTicketTemplatePage() {
@@ -126,7 +131,7 @@ export default function RaffleTicketTemplatePage() {
                   <tr>
                     <th scope="row">Price</th>
                     <td data-label="TileStencil Auto-Numbered PDF">
-                      1-100 free (no sign-up); larger runs $2.99 once for 7 days
+                      1-100 free (no sign-up); larger runs (250–1,000+) $2.99 once for 7 days vs. $40+ print-shop orders
                     </td>
                     <td data-label="Word / Mail Merge">Requires Microsoft Word / Office</td>
                     <td data-label="Canva Blank Templates">Free for basic layouts; Pro elements require a plan</td>

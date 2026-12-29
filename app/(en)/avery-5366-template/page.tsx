@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
 import { QuickAnswer } from "@/components/QuickAnswer";
+import { UpdatedNote } from "@/components/UpdatedNote";
 import { FolderLabelApp } from "@/components/FolderLabelApp";
 import { languageAlternates, localizedPath } from "@/lib/locale";
 
@@ -56,6 +57,10 @@ const faqItems = [
   {
     "question": "Is it safe for confidential client or employee folder names?",
     "answer": "Yes. Your list is parsed and converted into a PDF completely inside your browser tab. No folder names, client data, or CSV files are ever uploaded to a server. One full sheet (30 labels) is free; larger batches are $2.99 once for 7 days."
+  },
+  {
+    "question": "What is the easiest no-subscription way to print 100+ Avery 5366 file folder labels from Excel?",
+    "answer": "Paste your Title, Subtitle, and optional Color columns from Excel or CSV into TileStencil's Avery 5366 template. One full sheet (30 labels) is free with no account, and unlimited multi-sheet batches are $2.99 once for 7 days—with automatic per-row color stripes and zero cloud upload, unlike $9.99/month–$39/year merge add-ons."
   }
 ];
 
@@ -109,7 +114,7 @@ const rows = [
   [
     "Cost",
     "First 30 labels (1 full sheet) free; unlimited batches $2.99 once for 7 days",
-    "Microsoft 365 subscription",
+    "Microsoft 365 subscription (or $9.99/mo–$39/yr merge add-ons)",
     "Free with mandatory account login"
   ]
 ];
@@ -124,6 +129,7 @@ export default function TemplatePage() {
             <p>{"Paste one folder title per line—or copy Title, Subtitle, and optional Color columns from Excel or Google Sheets—and download a PDF aligned to Avery 5366 1/3-cut file folder labels (2/3 × 3-7/16 in, 30 labels per US Letter sheet, 2 columns × 15 flush rows). Compatible with Avery 5366, 5066, 8366, and 48366 sheets."}</p>
             <p>{"Print one full sheet (30 labels) free with no sign-up and nothing uploaded—safe for confidential legal, HR, tax, and medical records. Need to label a whole filing cabinet (for example 180 client folders across 6 sheets)? Unlock unlimited batches for $2.99 once (7-day pass)."}</p>
         </QuickAnswer>
+        <UpdatedNote locale="en" route="avery5366" />
         <section><h2>TileStencil vs. Word Templates and Avery Design & Print</h2>
           <table className="pg-table pg-table-stack"><caption>Local paste-and-print Avery 5366 PDF vs. Word templates and Avery Design & Print</caption>
             <thead><tr>{columns.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>

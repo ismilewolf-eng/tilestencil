@@ -17,6 +17,15 @@ describe("Generative Engine Optimization (GEO) assets", () => {
     expect(llms).toContain("https://tilestencil.com");
     expect(llms).toContain("PrintableWidth");
     expect(llms).toContain("StrideX");
+    for (const paidPath of [
+      "/address-label-template",
+      "/avery-5395-template",
+      "/avery-5366-template",
+      "/raffle-ticket-template",
+      "/place-card-template",
+    ]) {
+      expect(llms).toContain(`https://tilestencil.com${paidPath}`);
+    }
 
     const llmsFull = readFileSync(llmsFullPath, "utf8");
     expect(llmsFull).toContain("TileStencil Full Technical Documentation");

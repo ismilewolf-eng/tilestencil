@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
 import { LabelMakerApp } from "@/components/LabelMakerApp";
 import { QuickAnswer } from "@/components/QuickAnswer";
+import { UpdatedNote } from "@/components/UpdatedNote";
 import { languageAlternates, localizedPath } from "@/lib/locale";
 
 // 2026-11-12: "avery 5160 template" 27,100/mo, "print address labels" 8,100, "avery 8160 template" 5,400,
@@ -63,6 +64,11 @@ const faqItems = [
       "Yes. Paste your addresses or spreadsheet rows straight into the box, choose Avery 5160 (30 per US Letter sheet), and download up to 30 labels at a time for free with no sign-up and no watermark. You can run it as often as you like. For a longer list, the full PDF is a one-time $2.99, which covers the tool for 7 days so you can fix a typo and print again.",
   },
   {
+    question: "What is the cheapest way to print 100+ Avery 5160 address labels from Excel without a subscription?",
+    answer:
+      "TileStencil prints up to 30 labels per batch for free and unlocks unlimited lists for a one-time $2.99 (valid for 7 days in your browser) with no account and no recurring fee. By comparison, popular Google Docs mail-merge label add-ons typically charge $9.99/month or $29.99–$39/year, and desktop mail merge requires Microsoft Word.",
+  },
+  {
     question: "Are my addresses uploaded anywhere?",
     answer: "No. The list is read and the PDF is made inside your browser. Nothing you paste or open is sent to a server.",
   },
@@ -77,15 +83,64 @@ export default function AddressLabelTemplatePage() {
         <article className="app-guide">
           <QuickAnswer heading="Free Avery 5160 & address label template">
             <p>
-              Paste a list of addresses or copy rows straight from Excel or Google Sheets (no mail merge, no add-on) and download a PDF aligned to
-              your label sheet. It fits Avery 5160 and 8160 (1 × 2-5/8 in, 30 per US Letter sheet), 5161 (20), 5163 (10), 5167 return-address labels
-              (80) and A4 L7160 and L7163 sheets.
+              Paste a list of addresses or copy rows straight from Excel or Google Sheets (no mail merge, no add-on, no sign-up) and download a
+              print-ready PDF aligned to your label sheet. It fits Avery 5160 and 8160 (1 × 2-5/8 in, 30 per US Letter sheet), 5161 (20), 5163 (10),
+              5167 return-address labels (80) and A4 L7160 and L7163 sheets.
             </p>
             <p>
-              Up to 30 labels at a time are free, with no sign-up and nothing uploaded. A longer list is $2.99 once. For example, 75 Christmas card
-              addresses copied from Excel become three sheets of Avery 5160 labels in about a minute.
+              Up to 30 labels at a time are free with no watermark and nothing uploaded. For a longer list (such as 75–500 holiday card or wedding
+              addresses), the full PDF is a one-time $2.99 (7-day pass) instead of a $9.99/month or $29.99–$39/year mail-merge add-on.
             </p>
           </QuickAnswer>
+          <UpdatedNote locale="en" route="addressLabels" />
+
+          <section aria-labelledby="compare-heading">
+            <h2 id="compare-heading">TileStencil vs. Mail Merge Add-Ons, Word, and Avery Design &amp; Print</h2>
+            <div className="pg-table-wrap">
+              <table className="pg-table pg-table-stack">
+                <caption>Paste-and-print Avery 5160 PDF vs. Google Docs add-ons, Word Mail Merge, and Avery Design &amp; Print</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">What matters</th>
+                    <th scope="col">TileStencil 5160 PDF</th>
+                    <th scope="col">Google Docs Label Add-Ons</th>
+                    <th scope="col">Word Mail Merge</th>
+                    <th scope="col">Avery Design &amp; Print</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Import from Excel / Sheets</th>
+                    <td data-label="TileStencil 5160 PDF">Copy-paste rows or open CSV directly; no field mapping or add-on install</td>
+                    <td data-label="Google Docs Label Add-Ons">Requires installing a Workspace add-on and granting Drive/Sheets permissions</td>
+                    <td data-label="Word Mail Merge">Multi-step merge wizard; extra blank lines break layout easily</td>
+                    <td data-label="Avery Design &amp; Print">Requires uploading your spreadsheet to an online account</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Privacy</th>
+                    <td data-label="TileStencil 5160 PDF">100% local in your browser; names and addresses never leave your device</td>
+                    <td data-label="Google Docs Label Add-Ons">Reads Google Sheets through third-party add-on scopes</td>
+                    <td data-label="Word Mail Merge">Local on desktop, requires licensed Office install</td>
+                    <td data-label="Avery Design &amp; Print">Uploads address list to cloud servers</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Alignment &amp; partial sheets</th>
+                    <td data-label="TileStencil 5160 PDF">One-click plain-paper test page + 0.5 mm X/Y nudge + skip already-peeled labels</td>
+                    <td data-label="Google Docs Label Add-Ons">Outputs a Docs table; nudging printer drift requires editing page margins</td>
+                    <td data-label="Word Mail Merge">Fixed table margins; tricky to skip half-used sheets</td>
+                    <td data-label="Avery Design &amp; Print">Online PDF export; shifting margins requires editing the template</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Price</th>
+                    <td data-label="TileStencil 5160 PDF">Up to 30 labels free (no account); full list $2.99 once for 7 days</td>
+                    <td data-label="Google Docs Label Add-Ons">Typically $9.99/mo or $29.99–$39/yr subscription after a small trial</td>
+                    <td data-label="Word Mail Merge">Requires Microsoft 365 subscription</td>
+                    <td data-label="Avery Design &amp; Print">Free with mandatory account login</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <section>
             <h2>How to print address labels</h2>

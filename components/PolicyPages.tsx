@@ -4,7 +4,7 @@ import { localizedPath, otherLocale, type Locale, type SiteRoute } from "@/lib/l
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const CONTACT_EMAIL = "ismilewolf@gmail.com";
-const UPDATED = "2026-10-20";
+const UPDATED = "2026-12-29";
 
 type Section = { heading: string; body: ReactNode };
 
@@ -193,10 +193,10 @@ export function PricingPage({ locale }: { locale: Locale }) {
             : "按真实尺寸分页打印到 A4、A3 或 US Letter；原图、灰度和镂空模板三种样式；阈值、黑白反转、自动连接桥和字母模板生成器。没有水印，没有页数限制。",
         },
         {
-          heading: en ? "Cut-ready SVG export" : "可切割 SVG 导出",
+          heading: en ? "One-time paid exports (no subscription)" : "一次性付费导出（无订阅）",
           body: en
-            ? "Closed cut paths for Cricut, Silhouette, and laser cutters, with bridges included and sized in millimetres. $1.99 per image, paid once by card, Apple Pay, Google Pay or WeChat Pay through Waffo; after that you can re-export the same image as often as you like while you adjust it. The Christmas pack is $4.99 once for every Christmas SVG on the site: all 28 Christmas stencils plus the stocking, gingerbread house and gingerbread man patterns. The one-sheet print-shop PDF of the Christmas stocking pattern is $1.99 once and covers all three sizes; it is also part of the Christmas pack. The address label and raffle ticket templates are free for up to 30 labels or 100 tickets at a time; the full file for a longer list is $2.99 once and covers that tool for 7 days. No account and no subscription, with a 14-day money-back guarantee."
-            : "给 Cricut、Silhouette 刻字机和激光切割机用的闭合切割路径，带连接桥，按毫米标注尺寸。每张图 1.99 美元，通过 Waffo 用银行卡、Apple Pay、Google Pay、微信支付付一次，之后同一张图怎么调都可以反复导出。圣诞全套 4.99 美元，一次付款拿到本站全部圣诞 SVG：28 张圣诞模板，加上圣诞袜、姜饼屋、姜饼人三个纸样。圣诞袜纸样的打印店整张版 PDF 1.99 美元，一次付款三个尺寸都能下载，圣诞全套里也包含。地址标签和抽奖券模板每次 30 个标签或 100 张券以内免费；更长的名单，完整文件 2.99 美元，一次付款，该工具 7 天内不限次数。不用注册，没有订阅，14 天内可全额退款。",
+            ? "All paid exports are one-time payments by card, Apple Pay, Google Pay or WeChat Pay through Waffo—no account and no recurring subscription, backed by a 14-day money-back guarantee. Cut-ready SVG export (closed millimetre-sized cut paths with bridges for Cricut, Silhouette, and laser cutters): $1.99 per image. One-sheet print-shop PDF: $1.99 once. Christmas SVG pack (all 28 Christmas stencils plus stocking, gingerbread house and gingerbread man patterns): $4.99 once. Bulk office & event list tools—Avery 5160/8160/5163 address labels (first 30 free), Avery 5395 name badges with local QR codes (first 8 free), Avery 5366 color-coded file folder labels (first 30 free), and consecutively numbered raffle tickets (first 100 free): $2.99 once for a 7-day unlimited pass in this browser. Folded place cards & A–Z escort cards (first 10 free): $4.99 once for a 7-day unlimited guest-list pass."
+            : "所有付费项目均为通过 Waffo 完成的一次性付款（支持银行卡、Apple Pay、Google Pay、微信支付），不用注册、没有订阅，14 天内可全额退款。可切割 SVG 导出（带连接桥、按毫米标注，适合 Cricut/Silhouette/激光切割）：每张图 $1.99。打印店整张版 PDF：$1.99 一次。圣诞全套 SVG（28 张圣诞模板及圣诞袜、姜饼屋、姜饼人纸样）：$4.99 一次。办公与活动批量打印工具——Avery 5160/8160/5163 地址标签（前 30 个免费）、Avery 5395 二维码胸牌（前 8 张免费）、Avery 5366 彩色文件夹标签（前 30 个免费）、连号抽奖券（前 100 张免费）：均为 $2.99 一次，该工具 7 天内不限次数。对折席位卡与 A–Z 迎宾席位卡（前 10 张免费）：$4.99 一次，7 天内不限宾客数量导出。",
         },
         {
           heading: en ? "Questions" : "有问题",

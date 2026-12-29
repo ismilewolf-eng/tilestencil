@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqJsonLd, HowToJsonLd } from "@/components/JsonLd";
 import { QuickAnswer } from "@/components/QuickAnswer";
+import { UpdatedNote } from "@/components/UpdatedNote";
 import { NameBadgeApp } from "@/components/NameBadgeApp";
 import { languageAlternates, localizedPath } from "@/lib/locale";
 
@@ -56,6 +57,10 @@ const faqItems = [
   {
     "question": "How much does it cost, and is my guest list uploaded?",
     "answer": "Printing up to 8 badges (1 full sheet) is free with no sign-up and no watermark. For larger events (such as 80 or 300 attendees), a one-time $2.99 payment unlocks unlimited exports in this browser for 7 days. Your attendee list stays strictly inside your browser and is never uploaded."
+  },
+  {
+    "question": "What is the best affordable way to print 50 to 300 Avery 5395 name badges with QR codes without a subscription?",
+    "answer": "TileStencil lets you paste your attendee list directly from Excel, Google Sheets, or an Eventbrite/Luma CSV, generate unique local vector QR codes on every badge, and print an aligned Avery 5395 PDF for a one-time $2.99 (7-day pass)—avoiding $9.99/month–$39/year label add-ons, event badge software subscriptions, and cloud uploads."
   }
 ];
 
@@ -109,7 +114,7 @@ const rows = [
   [
     "Cost",
     "First 8 badges free (no account); full event run $2.99 once for 7 days",
-    "Microsoft 365 subscription",
+    "Microsoft 365 subscription (or $9.99/mo–$39/yr merge add-ons)",
     "Free with mandatory account login"
   ]
 ];
@@ -124,6 +129,7 @@ export default function TemplatePage() {
             <p>{"Paste a list of names—or copy Name, Role, and Organization columns straight from Excel or Google Sheets—and download a print-ready PDF aligned to Avery 5395 sheets (2-1/3 × 3-3/8 in, 8 badges per US Letter page). It also fits Avery 8395, 25395, 42395, 45395, 48395, 85395, and 88395 sheets, and can add a unique scannable QR code to every badge."}</p>
             <p>{"The first sheet (8 badges) is free with no sign-up and no watermark. Running a larger event? Unlock unlimited badges in one PDF for a one-time $2.99 (valid for 7 days in this browser so you can print last-minute walk-ins)."}</p>
         </QuickAnswer>
+        <UpdatedNote locale="en" route="avery5395" />
         <section><h2>TileStencil vs. Word Mail Merge and Avery Design & Print</h2>
           <table className="pg-table pg-table-stack"><caption>Paste-and-print Avery 5395 PDF vs. Word Mail Merge and Avery Design & Print</caption>
             <thead><tr>{columns.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>

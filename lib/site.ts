@@ -2,7 +2,7 @@ export const SITE_URL = "https://tilestencil.com";
 
 /** When the tool and guide pages were last reviewed. Shown on the pages ("Updated November 2026") and sent as
  *  dateModified; AI answer engines favour pages that carry a recent date. Change this one line when content is reviewed. */
-export const CONTENT_UPDATED = "2026-11-03";
+export const CONTENT_UPDATED = "2026-12-29";
 
 /** Pages ChatGPT search already cites (GEO retests 2026-11-03 and 2026-11-17, E:/新词雷达/reports/geo-2026-11-17-tilestencil.md).
  *  "home" is retained despite single-sample variance; "raffleTickets" was cited 5 days after launch.

@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onRequestPost } from "@/functions/api/funnel";
 import {
+  classifyFunnelSource,
   cleanFunnelRoute,
   FUNNEL_EVENTS,
   FUNNEL_PRODUCTS,
+  FUNNEL_SOURCES,
   isFunnelProduct,
+  isFunnelSource,
   detectFunnelDevice,
+  detectFunnelSource,
   funnelKey,
   isAllowedFunnelOrigin,
   isFunnelEvent,
@@ -40,13 +44,29 @@ afterEach(() => {
 });
 
 describe("anonymous funnel helpers", () => {
-  it("accepts only the 6 allowlisted event names", () => {
-    expect(FUNNEL_EVENTS).toHaveLength(6);
+  it("accepts only the 7 allowlisted event names", () => {
+    expect(FUNNEL_EVENTS).toHaveLength(7);
+    expect(FUNNEL_EVENTS).toContain("ai_visit");
     expect(FUNNEL_EVENTS).toContain("post_export_offer_shown");
     for (const event of FUNNEL_EVENTS) expect(isFunnelEvent(event)).toBe(true);
     expect(isFunnelEvent("page_view")).toBe(false);
     expect(isFunnelEvent("free_pdf_export;drop")).toBe(false);
     expect(isFunnelEvent(null)).toBe(false);
+  });
+
+  it("classifies coarse referral sources without storing URLs or PII", () => {
+    expect(classifyFunnelSource({ ref: "chatgpt.com", utm: "" })).toBe("chatgpt");
+    expect(classifyFunnelSource({ ref: "direct", utm: "chatgpt.com" })).toBe("chatgpt");
+    expect(classifyFunnelSource({ ref: "direct", utm: "openai" })).toBe("chatgpt");
+    expect(classifyFunnelSource({ ref: "perplexity.ai", utm: "" })).toBe("ai");
+    expect(classifyFunnelSource({ ref: "claude.ai", utm: "" })).toBe("ai");
+    expect(classifyFunnelSource({ ref: "google.com", utm: "" })).toBe("search");
+    expect(classifyFunnelSource({ ref: "bing.com", utm: "" })).toBe("search");
+    expect(classifyFunnelSource({ ref: "pinterest.com", utm: "" })).toBe("social");
+    expect(classifyFunnelSource({ ref: "reddit.com", utm: "" })).toBe("social");
+    expect(classifyFunnelSource({ ref: "direct", utm: "" })).toBe("direct");
+    expect(classifyFunnelSource(null)).toBe("direct");
+    expect(classifyFunnelSource({ ref: "alternativeto.net", utm: "" })).toBe("other");
   });
 
   it("normalizes safe internal routes and rejects query strings, traversal, or arbitrary text", () => {
@@ -62,7 +82,7 @@ describe("anonymous funnel helpers", () => {
     expect(cleanFunnelRoute(undefined)).toBeNull();
   });
 
-  it("formats and parses KV keys cleanly", () => {
+  it("formats and parses legacy and source-tagged KV keys cleanly", () => {
     const key = funnelKey("2026-11-28", "/es/block-posters-gratis", "free_pdf_export");
     expect(key).toBe("fn:2026-11-28:/es/block-posters-gratis:free_pdf_export");
     expect(parseFunnelKey(key)).toEqual({
@@ -71,6 +91,27 @@ describe("anonymous funnel helpers", () => {
       event: "free_pdf_export",
       device: "legacy",
       product: null,
+      source: "unknown",
+    });
+    const sourcedKey = funnelKey("2026-12-29", "/address-label-template", "ai_visit", "desktop", undefined, "chatgpt");
+    expect(sourcedKey).toBe("fn:2026-12-29:/address-label-template:ai_visit:desktop:none:chatgpt");
+    expect(parseFunnelKey(sourcedKey)).toEqual({
+      date: "2026-12-29",
+      route: "/address-label-template",
+      event: "ai_visit",
+      device: "desktop",
+      product: null,
+      source: "chatgpt",
+    });
+    const paidSourcedKey = funnelKey("2026-12-29", "/address-label-template", "unlock_complete", "mobile", "list", "chatgpt");
+    expect(paidSourcedKey).toBe("fn:2026-12-29:/address-label-template:unlock_complete:mobile:list:chatgpt");
+    expect(parseFunnelKey(paidSourcedKey)).toEqual({
+      date: "2026-12-29",
+      route: "/address-label-template",
+      event: "unlock_complete",
+      device: "mobile",
+      product: "list",
+      source: "chatgpt",
     });
     expect(parseFunnelKey("req:2026-11-28T00:00:00Z:abcd")).toBeNull();
     expect(parseFunnelKey("fn:2026-11-28:/bad:unknown_event")).toBeNull();
@@ -136,16 +177,22 @@ describe("client trackFunnelEvent", () => {
     trackFunnelEvent("free_pdf_export");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(sendBeacon).not.toHaveBeenCalled();
-    trackFunnelEvent("unlock_complete", "/free-stencils/christmas", undefined, "pack");
+    trackFunnelEvent("unlock_complete", "/free-stencils/christmas", undefined, "pack", "chatgpt");
     expect(fetchSpy).toHaveBeenCalledWith(
       "/api/funnel",
       expect.objectContaining({
         method: "POST",
         keepalive: true,
         credentials: "omit",
-        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas", device: "desktop", product: "pack" }),
+        body: JSON.stringify({ event: "unlock_complete", route: "/free-stencils/christmas", device: "desktop", product: "pack", source: "chatgpt" }),
       }),
     );
+  });
+
+  it("detects stored or incoming source safely", () => {
+    vi.stubGlobal("window", { location: { href: "https://tilestencil.com/raffle-ticket-template?utm_source=chatgpt.com", pathname: "/raffle-ticket-template" } });
+    vi.stubGlobal("document", { referrer: "" });
+    expect(detectFunnelSource()).toBe("chatgpt");
   });
 
   it("never throws when sendBeacon or fetch fails", () => {
@@ -174,7 +221,7 @@ it.each(["mobile", "desktop", "tablet", "Mozilla/5.0", "legacy"])("validates and
   if (device === "mobile" || device === "desktop") {
     expect(response.status).toBe(200);
     const key = [...store.keys()][0];
-    expect(parseFunnelKey(key)).toEqual({ date: utcDateString(), route: "/", event, device, product: null });
+    expect(parseFunnelKey(key)).toEqual({ date: utcDateString(), route: "/", event, device, product: null, source: "unknown" });
   } else {
     expect(response.status).toBe(400);
     expect(store.size).toBe(0);
@@ -191,13 +238,26 @@ it.each(FUNNEL_PRODUCTS)("writes and reads tagged %s counts", async product => {
   const date = utcDateString();
   const key = funnelKey(date, "/", event, device, product);
   expect(store.get(key)?.value).toBe("1");
-  expect(parseFunnelKey(key)).toEqual({ date, route: "/", event, device, product });
-  for (const suffix of [":mobile:bad", ":legacy:pack", ":desktop:", ":desktop:pack:extra"]) {
+  expect(parseFunnelKey(key)).toEqual({ date, route: "/", event, device, product, source: "unknown" });
+  for (const suffix of [":mobile:bad", ":legacy:pack", ":desktop:", ":desktop:pack:extra", ":desktop:bad:chatgpt"]) {
     expect(parseFunnelKey(funnelKey(date, "/", event) + suffix)).toBeNull();
   }
 });
 
-it.each([{ product: "bad", device: "mobile" }, { product: "pack" }, { product: "svg", device: "tablet" },
+it.each(FUNNEL_SOURCES)("writes and reads source-tagged %s counts", async source => {
+  const { store, kv } = fakeKv();
+  const event = "ai_visit";
+  const device = "mobile";
+  const request = post({ event, route: "/address-label-template", device, source });
+  expect(isFunnelSource(source)).toBe(true);
+  expect((await onRequestPost({ env: { REQUESTS: kv }, request })).status).toBe(200);
+  const date = utcDateString();
+  const key = funnelKey(date, "/address-label-template", event, device, undefined, source);
+  expect(store.get(key)?.value).toBe("1");
+  expect(parseFunnelKey(key)).toEqual({ date, route: "/address-label-template", event, device, product: null, source });
+});
+
+it.each([{ product: "bad", device: "mobile" }, { product: "pack" }, { product: "svg", device: "tablet" }, { source: "chatgpt" }, { source: "https://chatgpt.com", device: "desktop" },
   { filename: "private.png" }, { route: "/private-name" }])("rejects invalid fields without writing", async fields => {
   const { store, kv } = fakeKv();
   const request = post({ event: "paywall_open", route: "/", ...fields });

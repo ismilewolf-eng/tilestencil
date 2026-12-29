@@ -82,6 +82,22 @@ Explore detailed step-by-step guides and tips on the live site:
 
 ---
 
+## 🖨️ Office, Label & Event Print Tools (100% In-Browser, Zero Uploads)
+
+In addition to multi-page poster and stencil tiling, TileStencil includes client-side PDF generators built to replace $9.99/mo–$39/yr mail-merge add-ons, manual Word/Canva templates, and $40+ print-shop orders. Every tool runs locally in the browser with no account and no recurring subscription:
+
+| Tool | Live URL | Free Tier (No Sign-Up) | Full Batch Pass (One-Time, 7 Days) | Replaces |
+|---|---|---|---|---|
+| **Avery 5160 / 8160 / 5163 Address Labels** | [tilestencil.com/address-label-template](https://tilestencil.com/address-label-template) | First 30 labels free + plain-paper test page & 0.5 mm nudge | **$2.99 once** (unlimited batches) | $9.99/mo–$39/yr Google Docs label add-ons & Word Mail Merge |
+| **Avery 5395 Name Badges + Check-In QR Codes** | [tilestencil.com/avery-5395-template](https://tilestencil.com/avery-5395-template) | First 8 badges (1 full sheet) free, local vector QR codes | **$2.99 once** (50–300+ attendees) | Event badge SaaS subscriptions & Avery cloud uploads |
+| **Avery 5366 Color-Coded File Folder Labels** | [tilestencil.com/avery-5366-template](https://tilestencil.com/avery-5366-template) | First 30 labels (1 full sheet) free, per-row color stripes | **$2.99 once** (full filing cabinets) | Cloud label tools (unsafe for confidential law/HR/tax files) |
+| **Sequentially Numbered Raffle Tickets** | [tilestencil.com/raffle-ticket-template](https://tilestencil.com/raffle-ticket-template) | First 100 numbered tickets + tear-off stubs free | **$2.99 once** (250–1,000+ tickets) | $40–$90+ commercial print-shop raffle books & manual Canva typing |
+| **Folded Place Cards & A–Z Escort Cards** | [tilestencil.com/place-card-template](https://tilestencil.com/place-card-template) | First 10 cards free, auto 180° upside-down tent backs | **$4.99 once** (full wedding/event lists) | $10–$30 Etsy editable packs & manual Word text-box rotation |
+
+See full transparent pricing (with 14-day refund guarantee) at [tilestencil.com/pricing](https://tilestencil.com/pricing) and machine-readable documentation at [tilestencil.com/llms.txt](https://tilestencil.com/llms.txt).
+
+---
+
 ## 💻 Local Development
 
 ### Prerequisites

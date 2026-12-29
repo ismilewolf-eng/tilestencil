@@ -199,6 +199,7 @@ export default function AddressLabelTemplatePage() {
             only to say which sheet layouts this template matches.
           </p>
           <p>Other office templates include <Link href={localizedPath("en", "avery5395")}>Avery 5395 name badges</Link>, <Link href={localizedPath("en", "placeCards")}>place cards</Link> and {" "}<Link href={localizedPath("en", "avery5366")}>Avery 5366 file folder labels</Link>.</p>
+          <p>Mailing donor thank-you notes? Use the same donor names on your <Link href={localizedPath("en", "silentAuction")}>silent auction bid sheets</Link>.</p>
         </article>
       </LabelMakerApp>
     </>

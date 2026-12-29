@@ -222,6 +222,7 @@ export default function PlaceCards() {
             <Link href={localizedPath("en", "avery5366")}>Avery 5366 file folder labels</Link>, or{" "}
             <Link href={localizedPath("en", "raffleTickets")}>numbered raffle tickets</Link>.
           </p>
+          <p>Hosting a benefit dinner? Add <Link href={localizedPath("en", "silentAuction")}>silent auction display cards and bid sheets</Link> to the prize tables.</p>
         </article>
       </main>
       <SiteFooter locale="en" />

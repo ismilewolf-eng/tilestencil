@@ -1,0 +1,49 @@
+.paper {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 16px auto;
+  border: 1px solid var(--rule);
+  background: white;
+  box-shadow: 0 5px 14px #50362212;
+}
+
+.tabs, .actions, .pair, .exports {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.tabs { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+.actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tabs button, .exports button, .actions button, .actions label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: center;
+}
+.actions label { position: relative; }
+.actions input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.actions label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.tabs button:hover, .exports button:hover, .actions :is(button, label):hover { border-color: var(--accent); }
+.exports button:disabled { cursor: not-allowed; opacity: 0.55; }
+.pair input, .count { font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.pair label { margin: 0; min-width: 0; }
+.check, .summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.count, .error { margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.error { color: #a1322b; }
+@media (max-width: 480px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

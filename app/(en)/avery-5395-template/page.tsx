@@ -161,6 +161,7 @@ export default function TemplatePage() {
           <Link href={localizedPath("en", "placeCards")}>place cards</Link>, or {" "}
           <Link href={localizedPath("en", "raffleTickets")}>numbered raffle tickets</Link>.</p>
         <p>Avery is a trademark of Avery Products Corporation. TileStencil is not affiliated with Avery.</p>
+        <p>Assigning bidder numbers at check-in? Print <Link href={localizedPath("en", "silentAuction")}>silent auction bid sheets</Link> with a bidder number column.</p>
       </article>
     </NameBadgeApp>
   </>;

@@ -23,6 +23,7 @@ describe("Generative Engine Optimization (GEO) assets", () => {
       "/avery-5366-template",
       "/raffle-ticket-template",
       "/place-card-template",
+      "/silent-auction-bid-sheet",
     ]) {
       expect(llms).toContain(`https://tilestencil.com${paidPath}`);
     }

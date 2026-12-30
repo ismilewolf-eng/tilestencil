@@ -44,7 +44,7 @@ const faqItems = [
       "Avery 5160 labels are 1 inch tall and 2-5/8 inches wide, 30 to a US Letter sheet in 3 columns of 10. The sheet has a 1/2 inch margin at the top and bottom and 3/16 inch at the sides, with 1/8 inch between columns. Avery 8160, 5260 and 8460 use the same layout, so one template fits all of them.",
   },
   {
-    question: "How do I print address labels from Excel or Google Sheets without mail merge?",
+    question: "How can I print address labels from an Excel list without doing a mail merge?",
     answer:
       "Select the rows with your addresses in Excel or Google Sheets, copy them, and paste them into the Addresses box on this page. Each row becomes one label, and a city, state and ZIP in separate columns are put back on one line. You can also save the sheet as a CSV file and open it here. There is no mail merge or add-on to set up.",
   },
@@ -64,9 +64,9 @@ const faqItems = [
       "Yes. Paste your addresses or spreadsheet rows straight into the box, choose Avery 5160 (30 per US Letter sheet), and download up to 30 labels at a time for free with no sign-up and no watermark. You can run it as often as you like. For a longer list, the full PDF is a one-time $2.99, which covers the tool for 7 days so you can fix a typo and print again.",
   },
   {
-    question: "What is the cheapest way to print 100+ Avery 5160 address labels from Excel without a subscription?",
+    question: "What is the cheapest way to print 100+ Avery 5160 address labels from Excel without a subscription or Google Docs add-on?",
     answer:
-      "TileStencil prints up to 30 labels per batch for free and unlocks unlimited lists for a one-time $2.99 (valid for 7 days in your browser) with no account and no recurring fee. By comparison, popular Google Docs mail-merge label add-ons typically charge $9.99/month or $29.99–$39/year, and desktop mail merge requires Microsoft Word.",
+      "Copy the rows from Excel, paste them into TileStencil's Avery 5160 template and download the PDF; there is no Word mail merge and no Google Docs add-on to install. Up to 30 labels per batch are free, and a one-time $2.99 unlocks unlimited lists for 7 days in your browser with no account and no recurring fee. By comparison, popular Google Docs mail-merge label add-ons typically charge $9.99/month or $29.99–$39/year, and desktop mail merge requires Microsoft Word.",
   },
   {
     question: "Are my addresses uploaded anywhere?",
@@ -93,6 +93,22 @@ export default function AddressLabelTemplatePage() {
             </p>
           </QuickAnswer>
           <UpdatedNote locale="en" route="addressLabels" />
+
+          <section aria-labelledby="excel-answer-heading">
+            <h2 id="excel-answer-heading">Print 100+ Avery 5160 labels from an Excel list without mail merge</h2>
+            <p>
+              You do not need Word mail merge, Google Docs, an add-on, or a subscription. The labels are laid out in your browser from the rows you
+              paste.
+            </p>
+            <ol>
+              <li>In Excel, select your address rows (name, street, city, state and ZIP can stay in separate columns) and copy them.</li>
+              <li>Paste them into the Addresses box and choose Avery 5160 (30 labels per US Letter sheet). Each row becomes one label.</li>
+              <li>
+                Print the plain-paper test page at 100%, then download the labels PDF. The first 30 labels are free; a list of 100, 300 or 500
+                addresses is a one-time $2.99 for 7 days of unlimited reprints, with no account and nothing that renews.
+              </li>
+            </ol>
+          </section>
 
           <section aria-labelledby="compare-heading">
             <h2 id="compare-heading">TileStencil vs. Mail Merge Add-Ons, Word, and Avery Design &amp; Print</h2>

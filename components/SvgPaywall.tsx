@@ -96,6 +96,7 @@ export function SvgPaywall({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const trackedOpen = useRef(false);
+  const trackedClose = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const t = (zh: string, en: string, vars?: Record<string, string | number>) => tr(locale, zh, en, vars);
   const [starting, setStarting] = useState(false);
@@ -138,6 +139,14 @@ export function SvgPaywall({
   const sheet = product === "sheet";
   const list = product === "list" || product === "placecard";
   const shownPrice = product === "svg" ? config.price : config[product]?.price ?? config.price;
+  /** Close button: counts one anonymous `paywall_close` per opening (automatic closes after paying are not counted). */
+  function closeByHand() {
+    if (!trackedClose.current) {
+      trackedClose.current = true;
+      trackFunnelEvent("paywall_close", undefined, undefined, product);
+    }
+    onClose();
+  }
 
   useEffect(() => {
     if (!trackedOpen.current) {
@@ -197,7 +206,7 @@ export function SvgPaywall({
     <div className="svg-paywall" role="dialog" aria-label={product === "placecard" ? "Buy guest list PDF" : t("购买 SVG", "Buy SVG")}>
       <p className="svg-paywall-title">
         <strong>{list ? t("完整打印文件 · ${price}", "Full print file · ${price}", { price: shownPrice }) : sheet ? t("打印店整张版 PDF · ${price}", "Print-shop PDF · ${price}", { price: shownPrice }) : pack ? t("圣诞全套 SVG · ${price}", "Christmas SVG pack · ${price}", { price: shownPrice }) : t("可切割 SVG · ${price}", "Cut-ready SVG · ${price}", { price: shownPrice })}</strong>
-        <button type="button" className="text-button" onClick={onClose}>
+        <button type="button" className="text-button" onClick={closeByHand}>
           {t("关闭", "Close")}
         </button>
       </p>

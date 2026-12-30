@@ -18,7 +18,7 @@ import { resolve } from "node:path";
 const NAMESPACE_ID = process.env.TILESTENCIL_KV_ID || "9724b900c59d4c4e9d7eb610fee47115";
 const PRODUCTS = ["pack", "sheet", "svg", "list", "placecard"];
 const SOURCES = ["chatgpt", "ai", "search", "social", "direct", "other"];
-const EVENTS = ["ai_visit", "free_pdf_export", "post_export_offer_shown", "paywall_open", "checkout_paypal_click", "checkout_waffo_click", "unlock_complete"];
+const EVENTS = ["ai_visit", "free_pdf_export", "post_export_offer_shown", "paywall_open", "checkout_paypal_click", "checkout_waffo_click", "unlock_complete", "offer_dismiss", "paywall_close"];
 const WRANGLER_BIN = resolve(process.cwd(), "node_modules/wrangler/bin/wrangler.js");
 
 function parseArgs(argv) {
@@ -97,6 +97,8 @@ function emptyRow() {
     checkout_paypal_click: 0,
     checkout_waffo_click: 0,
     unlock_complete: 0,
+    offer_dismiss: 0,
+    paywall_close: 0,
   };
 }
 
@@ -115,6 +117,8 @@ function formatLine(label, r) {
     String(r.checkout_paypal_click).padStart(7),
     String(r.checkout_waffo_click).padStart(7),
     String(r.unlock_complete).padStart(7),
+    String(r.offer_dismiss).padStart(7),
+    String(r.paywall_close).padStart(7),
     pct(r.paywall_open, r.free_pdf_export).padStart(9),
     pct(r.paywall_open, r.post_export_offer_shown).padStart(9),
     pct(checkout, r.paywall_open).padStart(9),
@@ -213,6 +217,8 @@ function main() {
     "PayPal".padStart(7),
     "Waffo".padStart(7),
     "Unlock".padStart(7),
+    "OffX".padStart(7),
+    "PWX".padStart(7),
     "PW/PDF".padStart(9),
     "PW/Off".padStart(9),
     "Chk/PW".padStart(9),
@@ -254,13 +260,13 @@ function main() {
   console.log(divider);
   console.log(formatLine("TOTAL", total));
 
-  const paidHeader = ["Offer", "PW/Off", "Paywall", "PayPal", "Waffo", "Unlock", "Chk/PW", "Unl/Chk"];
+  const paidHeader = ["Offer", "OffX", "PW/Off", "Paywall", "PWX", "PayPal", "Waffo", "Unlock", "Chk/PW", "Unl/Chk"];
   function paidLine(label, values) {
     console.log(label.padEnd(42), ...values.map(value => String(value).padStart(8)));
   }
   function paidValues(row) {
     const checkout = row.checkout_paypal_click + row.checkout_waffo_click;
-    return [row.post_export_offer_shown, pct(row.paywall_open, row.post_export_offer_shown), row.paywall_open, row.checkout_paypal_click, row.checkout_waffo_click, row.unlock_complete,
+    return [row.post_export_offer_shown, row.offer_dismiss, pct(row.paywall_open, row.post_export_offer_shown), row.paywall_open, row.paywall_close, row.checkout_paypal_click, row.checkout_waffo_click, row.unlock_complete,
       pct(checkout, row.paywall_open), pct(row.unlock_complete, checkout)];
   }
 
@@ -268,12 +274,12 @@ function main() {
   paidLine("Product", paidHeader);
   for (const [product, row] of Object.entries(byProduct)) paidLine(product, paidValues(row));
 
-  if (total.post_export_offer_shown || total.paywall_open || total.checkout_paypal_click || total.checkout_waffo_click || total.unlock_complete) {
+  if (total.post_export_offer_shown || total.offer_dismiss || total.paywall_open || total.paywall_close || total.checkout_paypal_click || total.checkout_waffo_click || total.unlock_complete) {
     console.log("\n=== Totals by Route and Product ===");
     paidLine("Route / Product", paidHeader);
     for (const [route, products] of Object.entries(byRouteProduct).sort()) {
       for (const [product, row] of Object.entries(products)) {
-        if (row.post_export_offer_shown || row.paywall_open || row.checkout_paypal_click || row.checkout_waffo_click || row.unlock_complete) {
+        if (row.post_export_offer_shown || row.offer_dismiss || row.paywall_open || row.paywall_close || row.checkout_paypal_click || row.checkout_waffo_click || row.unlock_complete) {
           paidLine(route + " / " + product, paidValues(row));
         }
       }

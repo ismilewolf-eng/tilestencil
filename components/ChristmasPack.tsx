@@ -5,6 +5,7 @@ import { usePurchased } from "@/lib/waffo-recovery";
 import { DownloadLabel, FileLink } from "./OrderRecovery";
 import { useEffect, useRef, useState } from "react";
 import { loadSvgPaymentConfig, SvgPaywall, type SvgPaymentConfig } from "@/components/SvgPaywall";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { gallerySvg } from "@/lib/gallery-svg";
 import { HOUSE_PRESETS } from "@/lib/gingerbread";
 import { MAN_PRESETS } from "@/lib/gingerbreadman";
@@ -97,13 +98,17 @@ export function PayDialog({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  // × or Esc while the checkout box is showing: one anonymous paywall_close (its own Close button counts itself).
+  const closedByHand = () => {
+    if (open && config?.paid === true) trackFunnelEvent("paywall_close", undefined, undefined, product);
+  };
   return (
-    <dialog ref={dialog} className="svg-dialog" onClose={onClose} aria-label={title}>
+    <dialog ref={dialog} className="svg-dialog" onClose={onClose} onCancel={closedByHand} aria-label={title}>
       {open ? (
         <>
           <div className="svg-dialog-head">
             <h3>{title}</h3>
-            <button type="button" className="svg-dialog-close" onClick={() => dialog.current?.close()} aria-label="Close">
+            <button type="button" className="svg-dialog-close" onClick={() => { closedByHand(); dialog.current?.close(); }} aria-label="Close">
               ×
             </button>
           </div>

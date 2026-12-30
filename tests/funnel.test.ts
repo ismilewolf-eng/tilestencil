@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { onRequestPost } from "@/functions/api/funnel";
 import {
   classifyFunnelSource,
@@ -44,10 +45,12 @@ afterEach(() => {
 });
 
 describe("anonymous funnel helpers", () => {
-  it("accepts only the 7 allowlisted event names", () => {
-    expect(FUNNEL_EVENTS).toHaveLength(7);
+  it("accepts only the 9 allowlisted event names", () => {
+    expect(FUNNEL_EVENTS).toHaveLength(9);
     expect(FUNNEL_EVENTS).toContain("ai_visit");
     expect(FUNNEL_EVENTS).toContain("post_export_offer_shown");
+    expect(FUNNEL_EVENTS).toContain("offer_dismiss");
+    expect(FUNNEL_EVENTS).toContain("paywall_close");
     for (const event of FUNNEL_EVENTS) expect(isFunnelEvent(event)).toBe(true);
     expect(isFunnelEvent("page_view")).toBe(false);
     expect(isFunnelEvent("free_pdf_export;drop")).toBe(false);
@@ -263,4 +266,23 @@ it.each([{ product: "bad", device: "mobile" }, { product: "pack" }, { product: "
   const request = post({ event: "paywall_open", route: "/", ...fields });
   expect((await onRequestPost({ env: { REQUESTS: kv }, request })).status).toBe(400);
   expect(store.size).toBe(0);
+});
+
+it.each([["offer_dismiss", "svg"], ["paywall_close", "sheet"], ["paywall_close", "placecard"]] as const)("stores anonymous manual-close counter %s (%s)", async (event, product) => {
+  const { store, kv } = fakeKv();
+  const request = post({ event, route: "/letter-stencils", device: "mobile", product, source: "search" });
+  expect((await onRequestPost({ env: { REQUESTS: kv }, request })).status).toBe(200);
+  const key = funnelKey(utcDateString(), "/letter-stencils", event, "mobile", product, "search");
+  expect(store.get(key)?.value).toBe("1");
+  expect(parseFunnelKey(key)).toMatchObject({ event, product, source: "search" });
+  // Still no room for identifiers: extra fields are rejected.
+  const extra = post({ event, route: "/letter-stencils", device: "mobile", product, ip: "1.2.3.4" });
+  expect((await onRequestPost({ env: { REQUESTS: kv }, request: extra })).status).toBe(400);
+});
+
+it("reports both close counters in the read-only funnel CLI", () => {
+  const source = readFileSync("scripts/funnel-report.mjs", "utf8");
+  expect(source).toMatch(/const EVENTS = \[[^\]]*"offer_dismiss", "paywall_close"\]/);
+  expect(source).toContain("offer_dismiss: 0");
+  expect(source).toContain("paywall_close: 0");
 });

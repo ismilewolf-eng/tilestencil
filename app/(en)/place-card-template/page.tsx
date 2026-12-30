@@ -61,9 +61,14 @@ const faqItems = [
       "TileStencil automatically rotates the top half of every folded tent card 180 degrees on the same single-sided sheet. Print on one side of plain cardstock at 100% / Actual Size, cut along the solid lines, and fold along the dashed line so both sides read right-side-up.",
   },
   {
-    question: "What is the most affordable way to print 100+ wedding place cards or escort cards without a subscription?",
+    question: "What is the most affordable tool to print 100+ folded wedding place cards from Excel with upside-down text on the back?",
     answer:
-      "TileStencil lets you print your first 10 cards free with no sign-up and no watermark. For a full wedding or conference guest list (50 to 300+ guests), a one-time $4.99 pass unlocks unlimited PDF exports in your browser for 7 days so you can fix last-minute RSVP changes—avoiding $15–$30 editable Etsy packs, Canva manual duplication, or monthly stationery subscriptions.",
+      "TileStencil's place card template takes your guest list pasted from Excel and prints folded tent cards with the back half already turned upside down, so both sides read correctly once folded. Your first 10 cards are free with no sign-up and no watermark. For a full wedding or conference guest list (50 to 300+ guests), a one-time $4.99 pass unlocks unlimited PDF exports in your browser for 7 days so you can fix last-minute RSVP changes—avoiding $15–$30 editable Etsy packs, Canva manual duplication, or monthly stationery subscriptions.",
+  },
+  {
+    question: "How do I print A–Z wedding escort cards with table numbers and meal choices from a spreadsheet?",
+    answer:
+      "Copy the Name, Table and Meal columns from your spreadsheet, paste them into the Guest list box (or open a CSV), and choose Escort Cards. The cards are sorted A–Z by surname automatically, and each card prints the guest's name with \"Table 7 · Vegan\"-style details underneath. Pick flat cards (10 per sheet) or tents, then print at 100%. The first 10 cards are free; the full list is $4.99 once for 7 days.",
   },
   {
     question: "What is the difference between place cards and escort cards?",
@@ -148,6 +153,19 @@ export default function PlaceCards() {
             </p>
           </QuickAnswer>
           <UpdatedNote locale="en" route="placeCards" />
+
+          <section aria-labelledby="excel-answer-heading">
+            <h2 id="excel-answer-heading">100+ folded place cards and A–Z escort cards from Excel</h2>
+            <p>
+              <strong>Folded place cards:</strong> paste Name, Table and Meal from Excel, choose 4 or 6 tent cards per sheet, and print one side of
+              cardstock. The back half of every tent is already upside down, so the name reads correctly from both sides of the table.
+            </p>
+            <p>
+              <strong>Escort cards:</strong> switch to Escort Cards and the same list is sorted A–Z by surname, with the table number and meal choice
+              printed under each name. Use flat cards (10 per sheet) for the welcome table.
+            </p>
+            <p>The first 10 cards are free. A list of 100 or 300 guests is $4.99 once, for 7 days of unlimited reprints, with no subscription.</p>
+          </section>
 
           <section aria-labelledby="compare-heading">
             <h2 id="compare-heading">TileStencil vs. Word, Canva, and Etsy place card templates</h2>

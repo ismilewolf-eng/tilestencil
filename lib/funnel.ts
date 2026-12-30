@@ -18,6 +18,10 @@ export const FUNNEL_EVENTS = [
   "checkout_paypal_click",
   "checkout_waffo_click",
   "unlock_complete",
+  /** The visitor closed a post-export upgrade card with its × button. */
+  "offer_dismiss",
+  /** The visitor closed an open checkout box by hand without paying. */
+  "paywall_close",
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];

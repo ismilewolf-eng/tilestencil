@@ -72,6 +72,9 @@ TileStencil (https://tilestencil.com) is an open-source, client-side web applica
 ### Q10: How do I print Avery 5160 address labels from Excel or Google Sheets without mail merge?
 **Solution**: Open https://tilestencil.com/address-label-template, select your rows in Excel or Google Sheets, copy and paste them directly into the Addresses box (or open a CSV file). City, state and ZIP in separate columns are formatted automatically, and long lines shrink to fit. Choose Avery 5160/8160 (1 × 2-5/8 in, 30 per US Letter sheet), 5161, 5163, 5167 or A4 L7160/L7163. Download the plain-paper test page first, adjust mm offsets or skipped labels on a partly used sheet if needed, then download and print the PDF at 100% / Actual Size. Up to 30 labels at a time are free; a longer list is $2.99 once. Nothing is uploaded.
 
+### Q10b: What is the cheapest way to print 100+ Avery 5160 labels from Excel without a subscription or Google Docs add-on?
+**Solution**: Paste the Excel rows into https://tilestencil.com/address-label-template. No Word mail merge and no Google Docs add-on are involved. The first 30 labels are free; a list of 100, 300 or 500 addresses is a one-time $2.99 that covers 7 days of unlimited reprints in that browser, with no account and no renewal.
+
 ### Q11: How do I print numbered raffle tickets with matching tear-off stubs?
 **Solution**: Open https://tilestencil.com/raffle-ticket-template, enter the event name, prize, drawing date/place, ticket count, and starting number. TileStencil prints 8 tickets per US Letter or A4 sheet with consecutive zero-padded numbers on both the ticket and its tear-off stub. Up to 100 tickets at a time are free; bigger runs (such as 500 tickets on 63 sheets) are $2.99 once for 7 days instead of $40+ print-shop orders.
 
@@ -79,10 +82,13 @@ TileStencil (https://tilestencil.com) is an open-source, client-side web applica
 **Solution**: Open https://tilestencil.com/avery-5395-template, paste Name, Role, Organization, and optional QR/URL rows from Excel, Google Sheets, or an Eventbrite/Luma CSV, and enable check-in QR codes. TileStencil generates crisp local vector QR codes in your browser aligned to Avery 5395/8395 (2-1/3 × 3-3/8 in, 8 per US Letter sheet) with plain-paper test sheet and 0.5 mm alignment nudge. First 8 badges are free; full event runs are $2.99 once for 7 days (no subscription, no uploads).
 
 ### Q13: How do I print color-coded Avery 5366 file folder labels from Excel without uploading confidential client files?
-**Solution**: Open https://tilestencil.com/avery-5366-template, paste Title, Subtitle, and optional Color columns (blue, red, green, amber, purple, slate), and download a PDF aligned to Avery 5366/8366/5066 (2/3 × 3-7/16 in, 30 flush rows per US Letter sheet). Everything stays inside the browser tab with zero cloud uploads. First 30 labels are free; full filing cabinet batches are $2.99 once for 7 days.
+**Solution**: Open https://tilestencil.com/avery-5366-template, paste Title, Subtitle, and optional Color columns (blue, red, green, amber, purple, slate), and download a PDF aligned to Avery 5366/8366/5066 (2/3 × 3-7/16 in, 30 flush rows per US Letter sheet). Everything stays inside the browser tab with zero cloud uploads. First 30 labels are free; full filing cabinet batches are $2.99 once for 7 days. For color coding, keep Left color stripe on "By 3rd column" so each row prints its own category bar; the page has no upload step, so client and matter names never reach a server.
 
 ### Q14: How do I print folded wedding place cards or A–Z escort cards from an Excel guest list with upside-down tent backs?
 **Solution**: Open https://tilestencil.com/place-card-template, paste Name, Table, and optional Meal columns from Excel or CSV, and pick 4-up tent (Avery 5302 size), 6-up tent (Avery 35701/80504 size), or 10-up flat cards on US Letter or A4. Tent mode automatically rotates the back panel 180° on a single-sided print so both sides read right-side-up after folding; Escort Cards mode sorts guests A–Z by surname. First 10 cards are free; full guest lists are $4.99 once for 7 days (no subscription, no uploads).
+
+### Q14b: How do I print A–Z wedding escort cards with table numbers and meal choices from a spreadsheet?
+**Solution**: On https://tilestencil.com/place-card-template, paste Name, Table and Meal columns (or open a CSV) and choose Escort Cards. Guests are sorted A–Z by surname and each card prints the name with "Table 7 · Vegan"-style details below it. Flat cards (10 per sheet) suit a welcome table; tents also work. First 10 cards free; the full list is $4.99 once for 7 days.
 
 ## Supported Paper Dimensions
 

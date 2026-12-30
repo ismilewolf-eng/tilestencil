@@ -59,6 +59,10 @@ const faqItems = [
     "answer": "Yes. Your list is parsed and converted into a PDF completely inside your browser tab. No folder names, client data, or CSV files are ever uploaded to a server. One full sheet (30 labels) is free; larger batches are $2.99 once for 7 days."
   },
   {
+    "question": "What is the easiest private way to print color-coded Avery 5366 file folder labels from Excel without uploading client names?",
+    "answer": "Copy the Title, optional Subtitle and optional Color columns from Excel, paste them into this Avery 5366 template, and set Left color stripe to By 3rd column so each row gets its own category color (blue, red, green, amber, purple or slate). The PDF is built inside your browser tab: client names, matter numbers and spreadsheets are never sent to a server, and there is no account to create. One full sheet (30 labels) is free; larger batches are $2.99 once for 7 days."
+  },
+  {
     "question": "What is the easiest no-subscription way to print 100+ Avery 5366 file folder labels from Excel?",
     "answer": "Paste your Title, Subtitle, and optional Color columns from Excel or CSV into TileStencil's Avery 5366 template. One full sheet (30 labels) is free with no account, and unlimited multi-sheet batches are $2.99 once for 7 days—with automatic per-row color stripes and zero cloud upload, unlike $9.99/month–$39/year merge add-ons."
   }
@@ -130,6 +134,14 @@ export default function TemplatePage() {
             <p>{"Print one full sheet (30 labels) free with no sign-up and nothing uploaded—safe for confidential legal, HR, tax, and medical records. Need to label a whole filing cabinet (for example 180 client folders across 6 sheets)? Unlock unlimited batches for $2.99 once (7-day pass)."}</p>
         </QuickAnswer>
         <UpdatedNote locale="en" route="avery5366" />
+        <section aria-labelledby="private-answer-heading"><h2 id="private-answer-heading">Color-coded Avery 5366 labels from Excel, without uploading client names</h2>
+          <p>{"The private way is to keep the list on your own computer. This template reads what you paste and draws the PDF in your browser tab; it has no upload step, so client, patient and employee names never reach a server."}</p>
+          <ol>
+            <li>{"In Excel, copy three columns: Title (client or matter), Subtitle (optional) and Color (blue, red, green, amber, purple or slate)."}</li>
+            <li>{"Paste them above and set Left color stripe to By 3rd column, so every label prints its own category bar."}</li>
+            <li>{"Print the outline test page at 100%, then the labels. The first 30 labels are free; a larger batch is $2.99 once for 7 days, with no subscription."}</li>
+          </ol>
+        </section>
         <section><h2>TileStencil vs. Word Templates and Avery Design & Print</h2>
           <table className="pg-table pg-table-stack"><caption>Local paste-and-print Avery 5366 PDF vs. Word templates and Avery Design & Print</caption>
             <thead><tr>{columns.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>

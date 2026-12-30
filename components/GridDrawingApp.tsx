@@ -20,6 +20,7 @@ import {
 } from "@/lib/grid";
 import { DOWNLOAD_MAX_SIDE, drawGridImage, fitScale, photoJpeg } from "@/lib/grid-canvas";
 import { trackFunnelEvent } from "@/lib/funnel";
+import { AffiliateNote } from "@/components/AffiliateNote";
 import { blankGridPlan, exportBlankGridPdf, exportGridPhotoPdf } from "@/lib/grid-pdf";
 import { fileStem } from "@/lib/pdf-export";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -114,6 +115,8 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
   const [surfaceHeight, setSurfaceHeight] = useState(DEFAULT_SURFACE.in[1]);
   const [paperSize, setPaperSize] = useState<PaperSize>("letter");
   const [status, setStatus] = useState<Status>(null);
+  // Set only after a free PDF is saved; the static supplies link never appears in the page HTML.
+  const [pdfDone, setPdfDone] = useState<"photo" | "blank" | null>(null);
   const [busy, setBusy] = useState(false);
 
   const setStyleKey = <K extends keyof GridStyle>(key: K, value: GridStyle[K]) => setStyle((current) => ({ ...current, [key]: value }));
@@ -244,6 +247,7 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
         name: photo.name,
       });
       trackFunnelEvent("free_pdf_export");
+      setPdfDone("photo");
       setStatus({ kind: "success", message: "Your PDF is ready. Print it at 100% (Actual Size) so the squares match the size written on the page.", from: "photo" });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made. Try again, or download the PNG instead.", from: "photo" });
@@ -267,6 +271,7 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
         onProgress: (done, total) => setStatus({ kind: "progress", message: `Drawing page ${done} of ${total}…`, from: "blank" }),
       });
       trackFunnelEvent("free_pdf_export");
+      setPdfDone("blank");
       setStatus({ kind: "success", message: `Your ${pages}-page PDF is ready. Print at 100% (Actual Size), then tape the pages together using the corner marks.`, from: "blank" });
     } catch {
       setStatus({ kind: "error", message: "The PDF could not be made. Check the width and height, then try again.", from: "blank" });
@@ -423,6 +428,7 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
               </div>
             </div>
             {status?.from === "photo" ? <StatusLine status={status} /> : null}
+            {pdfDone === "photo" ? <AffiliateNote merchant="blick" context="drawing" /> : null}
           </section>
 
           <section className="grid-card grid-settings" aria-label="Grid settings">
@@ -590,6 +596,7 @@ export function GridDrawingApp({ children }: { children?: ReactNode }) {
               Print the empty grid at full size (PDF)
             </button>
             {status?.from === "blank" ? <StatusLine status={status} /> : null}
+            {pdfDone === "blank" ? <AffiliateNote merchant="blick" context="drawing" /> : null}
             <p className="grid-note">
               {surface ? `${surface.pages} ${paperLabel} page${surface.pages === 1 ? "" : "s"}, printed at 100% (Actual Size). ` : "Printed at 100% (Actual Size). "}
               Tape the pages together using the corner marks, then lay the grid under thin paper to trace it, or use it as a guide when you rule the

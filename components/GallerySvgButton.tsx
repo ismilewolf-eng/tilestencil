@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { loadSvgPaymentConfig, SvgPaywall, type SvgPaymentConfig } from "@/components/SvgPaywall";
+import { trackFunnelEvent } from "@/lib/funnel";
 import { gallerySvg } from "@/lib/gallery-svg";
 import type { Locale } from "@/lib/locale";
 import { usePurchased } from "@/lib/waffo-recovery";
@@ -74,19 +75,24 @@ export function GallerySvgButton({ slug, name, png, locale }: { slug: string; na
   }
 
   const canDownload = free || unlocked;
+  const paywallShown = config?.paid === true && open && sizeValid && !canDownload;
+  // × or Esc while the checkout box is showing: one anonymous paywall_close (its own Close button counts itself).
+  function closedByHand() {
+    if (paywallShown) trackFunnelEvent("paywall_close", undefined, undefined, "svg");
+  }
 
   return (
     <>
       <button type="button" className="gallery-svg-button" data-delivery={purchased ? "svg:" + slug : undefined} onClick={show} disabled={!config} aria-haspopup="dialog">
         {purchased ? <DownloadLabel locale={locale} format="SVG" /> : label}
       </button>
-      <dialog ref={dialog} className="svg-dialog" onClose={() => setOpen(false)} aria-labelledby={`svg-${slug}-title`}>
+      <dialog ref={dialog} className="svg-dialog" onClose={() => setOpen(false)} onCancel={closedByHand} aria-labelledby={`svg-${slug}-title`}>
         {/* Rendered only while open, so the same help text isn't repeated on every card in the page HTML. */}
         {open ? (
           <>
         <div className="svg-dialog-head">
           <h3 id={`svg-${slug}-title`}>{t(`${name} · 可切割 SVG`, `${name} · cut-ready SVG`)}</h3>
-          <button type="button" className="svg-dialog-close" onClick={close} aria-label={t("关闭", "Close")}>
+          <button type="button" className="svg-dialog-close" onClick={() => { closedByHand(); close(); }} aria-label={t("关闭", "Close")}>
             ×
           </button>
         </div>

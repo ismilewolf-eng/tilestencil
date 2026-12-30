@@ -1,6 +1,7 @@
 "use client";
 
 import { usePostExportOffer, PostExportOffer } from "@/components/PostExportOffer";
+import { AffiliateNote } from "@/components/AffiliateNote";
 import type { ChangeEvent, DragEvent, ReactNode } from "react";
 import { UpdatedNote } from "@/components/UpdatedNote";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1271,7 +1272,15 @@ export function TileStencilApp({
               {renderMode === "template" && stencilBuild && svgPayment?.paid === true && image && !svgOwned && offer.showKey > 0 && (
                 <PostExportOffer product="svg" showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")}
                   kicker={t("PDF 已下载", "PDF DOWNLOADED")} title={t("不想手工刻纸？直接用刻字机 SVG", "Skip hand-cutting \u2014 get the cut-ready SVG")} body={t("免费 PDF 已保存。把这张已加好连接桥的模板导出为毫米级精准 SVG，直接导入 Cricut、Silhouette 或激光切割机。", "Your free PDF is saved. Download this exact bridged stencil as a millimetre-accurate SVG for Cricut, Silhouette, or laser cutters.")} note={t("一次付款 · 本图改参数可反复导出 · 14 天退款保证", "One-time \u00b7 Re-export this image anytime \u00b7 14-day refund")}
-                  primary={{ label: t("获取可切割 SVG", "Get cut-ready SVG"), price: `$${svgPayment.price}`, onClick: () => { offer.dismiss(); requestSvgExport(); } }} />
+                  primary={{ label: t("获取可切割 SVG", "Get cut-ready SVG"), price: `$${svgPayment.price}`, onClick: () => { offer.dismiss(); requestSvgExport(); } }}
+                  cutChoice={{
+                    question: t("你打算怎么刻？", "How will you cut it?"),
+                    handLabel: t("手工刻（美工刀）", "Cutting by hand"),
+                    machineLabel: t("Cricut、Silhouette 或激光机", "Cricut, Silhouette or laser"),
+                    handNote: t("手工刻的话，刚下载的免费 PDF 就够用了：按 100% 打印、拼好，沿黑色区域刻即可，不需要 SVG。", "Good news: the free PDF you just downloaded is all you need. Print it at 100%, tape the pages, and cut along the black areas. No SVG required."),
+                    machineNote: t("SVG 直接导入切割软件，尺寸就是你设定的毫米数，连接桥已加好。", "The SVG imports into Design Space, Silhouette Studio or laser software at the exact size you set, bridges included."),
+                    handExtra: <AffiliateNote merchant="blick" />,
+                  }} />
               )}
               {sheetOffer && sheet && offer.showKey > 0 && (
                 <PostExportOffer showKey={offer.showKey} onDismiss={offer.dismiss} dismissLabel={t("关闭", "Close")} product="sheet"
@@ -1282,7 +1291,8 @@ export function TileStencilApp({
                     { sheet: sheetLabel })}
                   note={t("一次付款 · 本图在此标签页可改尺寸重复下载 · 14 天退款保证", "One-time · Re-download this image at any size in this tab · 14-day refund")}
                   primary={{ label: t("获取打印店整张版 PDF", "Get the one-sheet print-shop PDF"), price: `$${svgPayment!.paid === true ? svgPayment!.sheet!.price : ""}`,
-                    onClick: () => { offer.dismiss(); setPaywallProduct("sheet"); setPaywallOpen(true); } }} />
+                    onClick: () => { offer.dismiss(); setPaywallProduct("sheet"); setPaywallOpen(true); } }}
+                  extra={<AffiliateNote merchant="bannerbuzz" />} />
               )}
               {sheetOwned && sheetFile?.version === sheetVersion && sheet && renderMode !== "template" ? (
                 <FileLink blob={sheetFile.blob} name={sheetFile.name} locale={locale} format="PDF" />

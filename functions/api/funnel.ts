@@ -20,6 +20,8 @@ const YEAR_SECONDS = 365 * 24 * 60 * 60;
  * POST /api/funnel { event, route } — increment one anonymous aggregate daily counter in KV.
  * Stores only `fn:<YYYY-MM-DD>:<route>:<event> -> "<count>"` with `{ count }` metadata.
  * Never reads or stores IP addresses, cookies, user agents, filenames, or user input.
+ * Accepted events are exactly FUNNEL_EVENTS (incl. the manual-close counters `offer_dismiss`
+ * and `paywall_close`); anything else is rejected with `invalid_event`.
  */
 export async function onRequestPost({ env, request }: Context): Promise<Response> {
   if (!isAllowedFunnelOrigin(request.headers.get("origin"))) {
